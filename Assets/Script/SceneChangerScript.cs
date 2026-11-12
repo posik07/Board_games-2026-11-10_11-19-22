@@ -9,6 +9,16 @@ public class SceneChangerScript : MonoBehaviour
         StartCoroutine(Exit());
     }
 
+    public void GoToSettings()
+    {
+        SceneManager.LoadScene("SettingScene");
+    }
+
+    public void GoToMenu()
+    {
+        SceneManager.LoadScene("MainMenu");
+    }
+
     IEnumerator Exit()
     {
         yield return new WaitForSeconds(0.5f);

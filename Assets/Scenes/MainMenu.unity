@@ -540,6 +540,7 @@ GameObject:
   m_Component:
   - component: {fileID: 203336626}
   - component: {fileID: 203336625}
+  - component: {fileID: 203336627}
   m_Layer: 0
   m_Name: EffectsSource
   m_TagString: Untagged
@@ -659,6 +660,23 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &203336627
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 203336624}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e54be088b6076b34abf4bc4fe8b1d5ed, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  audioClips:
+  - {fileID: 8300000, guid: 9abb3a81b78d7cb4e8e1e42cad3709ef, type: 3}
+  - {fileID: 8300000, guid: fb5c285c2df3e3c499d85185274beae0, type: 3}
+  - {fileID: 8300000, guid: f32d8d60f197f204ba10bab042d4cf87, type: 3}
+  effectsSource: {fileID: 203336625}
 --- !u!1 &212846411
 GameObject:
   m_ObjectHideFlags: 0
@@ -1276,9 +1294,9 @@ MonoBehaviour:
             m_StringArgument: 
             m_BoolArgument: 0
           m_CallState: 2
-        - m_Target: {fileID: 716670237}
-          m_TargetAssemblyTypeName: SoundEffectsScript, Assembly-CSharp
-          m_MethodName: Hover
+        - m_Target: {fileID: 716670239}
+          m_TargetAssemblyTypeName: UISound, Assembly-CSharp
+          m_MethodName: Click
           m_Mode: 1
           m_Arguments:
             m_ObjectArgument: {fileID: 0}
@@ -1336,9 +1354,21 @@ MonoBehaviour:
             m_StringArgument: 
             m_BoolArgument: 0
           m_CallState: 2
-        - m_Target: {fileID: 716670237}
-          m_TargetAssemblyTypeName: SoundEffectsScript, Assembly-CSharp
-          m_MethodName: Click
+        - m_Target: {fileID: 716670239}
+          m_TargetAssemblyTypeName: UISound, Assembly-CSharp
+          m_MethodName: Hover
+          m_Mode: 1
+          m_Arguments:
+            m_ObjectArgument: {fileID: 0}
+            m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+            m_IntArgument: 0
+            m_FloatArgument: 0
+            m_StringArgument: 
+            m_BoolArgument: 0
+          m_CallState: 2
+        - m_Target: {fileID: 716670238}
+          m_TargetAssemblyTypeName: SceneChangerScript, Assembly-CSharp
+          m_MethodName: GoToSettings
           m_Mode: 1
           m_Arguments:
             m_ObjectArgument: {fileID: 0}
@@ -1757,8 +1787,8 @@ MonoBehaviour:
     callback:
       m_PersistentCalls:
         m_Calls:
-        - m_Target: {fileID: 716670237}
-          m_TargetAssemblyTypeName: SoundEffectsScript, Assembly-CSharp
+        - m_Target: {fileID: 716670239}
+          m_TargetAssemblyTypeName: UISound, Assembly-CSharp
           m_MethodName: OnDice
           m_Mode: 1
           m_Arguments:
@@ -2165,8 +2195,9 @@ GameObject:
   m_Component:
   - component: {fileID: 716670235}
   - component: {fileID: 716670236}
-  - component: {fileID: 716670237}
   - component: {fileID: 716670238}
+  - component: {fileID: 716670239}
+  - component: {fileID: 716670240}
   m_Layer: 0
   m_Name: ScriptHolder
   m_TagString: Untagged
@@ -2207,23 +2238,6 @@ MonoBehaviour:
   - {fileID: 2800000, guid: 44a99ee545fd8ba46a452b12c1f9378b, type: 3}
   - {fileID: 2800000, guid: 16eb76a57807650498cf0873147418fa, type: 3}
   - {fileID: 2800000, guid: fe2443101ded6f544b32f8dc8690c367, type: 3}
---- !u!114 &716670237
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 716670234}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e54be088b6076b34abf4bc4fe8b1d5ed, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  audioClips:
-  - {fileID: 8300000, guid: 9abb3a81b78d7cb4e8e1e42cad3709ef, type: 3}
-  - {fileID: 8300000, guid: fb5c285c2df3e3c499d85185274beae0, type: 3}
-  - {fileID: 8300000, guid: f32d8d60f197f204ba10bab042d4cf87, type: 3}
-  effectsSource: {fileID: 203336625}
 --- !u!114 &716670238
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2234,6 +2248,30 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4f82101c54bd4824e95514b56df980a5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &716670239
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 716670234}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1f398bcf5f78b1e449c5d26395bdf453, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &716670240
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 716670234}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5856ca74eb8ebfd4c8db667f0a56ef90, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
 --- !u!1 &734824954
@@ -2923,9 +2961,9 @@ MonoBehaviour:
             m_StringArgument: 
             m_BoolArgument: 0
           m_CallState: 2
-        - m_Target: {fileID: 716670237}
-          m_TargetAssemblyTypeName: SoundEffectsScript, Assembly-CSharp
-          m_MethodName: Hover
+        - m_Target: {fileID: 716670239}
+          m_TargetAssemblyTypeName: UISound, Assembly-CSharp
+          m_MethodName: Click
           m_Mode: 1
           m_Arguments:
             m_ObjectArgument: {fileID: 0}
@@ -2983,9 +3021,9 @@ MonoBehaviour:
             m_StringArgument: 
             m_BoolArgument: 0
           m_CallState: 2
-        - m_Target: {fileID: 716670237}
-          m_TargetAssemblyTypeName: SoundEffectsScript, Assembly-CSharp
-          m_MethodName: Click
+        - m_Target: {fileID: 716670239}
+          m_TargetAssemblyTypeName: UISound, Assembly-CSharp
+          m_MethodName: Hover
           m_Mode: 1
           m_Arguments:
             m_ObjectArgument: {fileID: 0}
@@ -3296,9 +3334,9 @@ MonoBehaviour:
             m_StringArgument: 
             m_BoolArgument: 0
           m_CallState: 2
-        - m_Target: {fileID: 716670237}
-          m_TargetAssemblyTypeName: SoundEffectsScript, Assembly-CSharp
-          m_MethodName: Hover
+        - m_Target: {fileID: 716670239}
+          m_TargetAssemblyTypeName: UISound, Assembly-CSharp
+          m_MethodName: Click
           m_Mode: 1
           m_Arguments:
             m_ObjectArgument: {fileID: 0}
@@ -3356,9 +3394,9 @@ MonoBehaviour:
             m_StringArgument: 
             m_BoolArgument: 0
           m_CallState: 2
-        - m_Target: {fileID: 716670237}
-          m_TargetAssemblyTypeName: SoundEffectsScript, Assembly-CSharp
-          m_MethodName: Click
+        - m_Target: {fileID: 716670239}
+          m_TargetAssemblyTypeName: UISound, Assembly-CSharp
+          m_MethodName: Hover
           m_Mode: 1
           m_Arguments:
             m_ObjectArgument: {fileID: 0}
@@ -4495,9 +4533,9 @@ MonoBehaviour:
             m_StringArgument: 
             m_BoolArgument: 0
           m_CallState: 2
-        - m_Target: {fileID: 716670237}
-          m_TargetAssemblyTypeName: SoundEffectsScript, Assembly-CSharp
-          m_MethodName: Hover
+        - m_Target: {fileID: 716670239}
+          m_TargetAssemblyTypeName: UISound, Assembly-CSharp
+          m_MethodName: Click
           m_Mode: 1
           m_Arguments:
             m_ObjectArgument: {fileID: 0}
@@ -4555,9 +4593,9 @@ MonoBehaviour:
             m_StringArgument: 
             m_BoolArgument: 0
           m_CallState: 2
-        - m_Target: {fileID: 716670237}
-          m_TargetAssemblyTypeName: SoundEffectsScript, Assembly-CSharp
-          m_MethodName: Click
+        - m_Target: {fileID: 716670239}
+          m_TargetAssemblyTypeName: UISound, Assembly-CSharp
+          m_MethodName: Hover
           m_Mode: 1
           m_Arguments:
             m_ObjectArgument: {fileID: 0}
