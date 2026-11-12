@@ -19,3 +19,5 @@ public class SceneChangerScript : MonoBehaviour
             Application.Quit();
     }
 }
+
+
