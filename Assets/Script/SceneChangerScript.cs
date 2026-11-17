@@ -1,33 +1,74 @@
+using System;
 using System.Collections;
-using UnityEngine.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class SceneChangerScript : MonoBehaviour
 {
-    public void ExitGame()
+    public SaveLoadScript saveLoadScript;
+    public FadeScript fadeScript;
+    public float fadeDuration = 0.5f;
+
+    bool isChanging = false;   
+    
+    IEnumerator LoadSceneWithFade(string sceneName)
     {
-        StartCoroutine(Exit());
+        if (isChanging) yield break;
+        isChanging = true;
+
+        yield return fadeScript.FadeOut(fadeDuration);
+        SceneManager.LoadScene(sceneName, LoadSceneMode.Single);
+        
     }
 
+    
     public void GoToSettings()
     {
-        SceneManager.LoadScene("SettingScene");
+        StartCoroutine(LoadSceneWithFade("SettingScene"));
     }
 
     public void GoToMenu()
     {
-        SceneManager.LoadScene("MainMenu");
+        StartCoroutine(LoadSceneWithFade("MainMenu"));
     }
 
-    IEnumerator Exit()
+    public void ToMainMenu()
     {
-        yield return new WaitForSeconds(0.5f);
+        StartCoroutine(LoadSceneWithFade("MainMenu"));
+    }
 
-        if(UnityEditor.EditorApplication.isPlaying)
+    public void CloseGame()
+    {
+        StartCoroutine(Delay("quit", -1, "", -1));
+    }
+
+    
+    public IEnumerator Delay(string action, int charIndex, string playerName, int playerCount)
+    {
+        if (isChanging) yield break;
+        isChanging = true;
+
+        if (string.Equals(action, "quit", StringComparison.OrdinalIgnoreCase))
+        {
+            yield return fadeScript.FadeOut(fadeDuration);
+            PlayerPrefs.DeleteAll();
+
+#if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
-        else
+#else
             Application.Quit();
+#endif
+        }
+        else if (string.Equals(action, "play", StringComparison.OrdinalIgnoreCase))
+        {
+            yield return fadeScript.FadeOut(fadeDuration);
+            //saveLoadScript.SavePlayerData(charIndex, playerName, playerCount);
+            SceneManager.LoadScene(1, LoadSceneMode.Single);
+        }
+        else if (string.Equals(action, "menu", StringComparison.OrdinalIgnoreCase))
+        {
+            yield return fadeScript.FadeOut(fadeDuration);
+            SceneManager.LoadScene("MainMenu", LoadSceneMode.Single);
+        }
     }
 }
-
-

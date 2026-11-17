@@ -20,6 +20,7 @@ public class SettingsMenu : MonoBehaviour
 
     [Header("Сцены")]
     [SerializeField] private string mainMenuScene = "MainMenu";
+    [SerializeField] private SceneChangerScript sceneChanger;
 
     private List<Resolution> resolutions = new List<Resolution>();
 
@@ -154,6 +155,10 @@ public class SettingsMenu : MonoBehaviour
     public void BackToMainMenu()
     {
         PlayerPrefs.Save();
-        SceneManager.LoadScene(mainMenuScene);
+
+        if (sceneChanger != null)
+            sceneChanger.GoToMenu();                  
+        else
+            SceneManager.LoadScene(mainMenuScene);    
     }
 }

@@ -69,8 +69,8 @@ public class ChooseCharacterScript : MonoBehaviour
             PlayerPrefs.SetInt("SelectedCharacter", characterIndex);
             PlayerPrefs.SetString("PlayerName", characterName);
             PlayerPrefs.SetInt("PlayerCount", playerCount);   // 1 ili 2
-            /* StartCoroutine(
-                sceneChangerScript.Delay("play", characterIndex, characterName, playerCount));*/
+            StartCoroutine(
+                sceneChangerScript.Delay("play", characterIndex, characterName, playerCount));
         }
         else
             inputField.GetComponent<TMP_InputField>().Select();
