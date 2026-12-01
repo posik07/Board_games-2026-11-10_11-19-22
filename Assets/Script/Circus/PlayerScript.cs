@@ -1,55 +1,30 @@
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 public class PlayerScript : MonoBehaviour
 {
     public GameObject[] playerPrefabs;
-    int characterIndex;
     public GameObject spawnPoint;
-    int[] otherPlayers;
-    int otherPlayersIndex;
-    private const string playerNameTxt = "playernames";
+    public Vector3 spawnOffset = new Vector3(0.2f, 0.1f, 0.08f);
+
+    // понадобится дальше для хода игроков
+    public List<GameObject> spawnedPlayers = new List<GameObject>();
+
     void Start()
     {
-        characterIndex = PlayerPrefs.GetInt("SelectedCharacters", 0);
-        GameObject mainCharacter =
-            Instantiate(playerPrefabs[characterIndex], spawnPoint.transform.position,
-            Quaternion.identity);
+        // если сцену запустили напрямую из редактора, создаём тестовых игроков
+        if (GameSession.players.Count == 0)
+            GameSession.CreatePlayers("Player", 0, 4, playerPrefabs.Length);
 
-        mainCharacter.GetComponent<NameScript>().SetPlayerName(
-           PlayerPrefs.GetString("PlayerName", "PlayerName"));
-
-        otherPlayers = new int[PlayerPrefs.GetInt("PlayerCount")];
-        string[] nameArray = ReadLinesFromFile(playerNameTxt);
-
-
-        for (int i = 0; i < otherPlayers.Length - 1; i++)
+        for (int i = 0; i < GameSession.players.Count; i++)
         {
-            spawnPoint.transform.position += new Vector3(0.2f, 0.1f, 0.08f);
-            otherPlayersIndex = Random.Range(0, playerPrefabs.Length);
-            GameObject character = Instantiate(
-                playerPrefabs[otherPlayersIndex],
-                spawnPoint.transform.position,
-                Quaternion.identity);
+            PlayerData data = GameSession.players[i];
+            Vector3 pos = spawnPoint.transform.position + spawnOffset * i;
 
-            character.GetComponent<NameScript>().SetPlayerName(
-               nameArray[Random.Range(0, nameArray.Length)]);
-        }
-    }
-
-    string[] ReadLinesFromFile(string playerNameTxt)
-    {
-        TextAsset textAsset = Resources.Load<TextAsset>(playerNameTxt);
-
-        if (textAsset != null)
-        {
-            return textAsset.text.Split(new[] { '\r', '\n' },
-                System.StringSplitOptions.RemoveEmptyEntries);
-        }
-        else
-        {
-            Debug.LogError("Failed to load player names from " + playerNameTxt);
-            return new string[0];
-
+            GameObject go = Instantiate(playerPrefabs[data.characterIndex],
+                                        pos, Quaternion.identity);
+            go.GetComponent<NameScript>().SetPlayerName(data.name);
+            spawnedPlayers.Add(go);
         }
     }
 }

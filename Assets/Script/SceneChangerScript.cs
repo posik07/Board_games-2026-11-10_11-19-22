@@ -68,7 +68,7 @@ public class SceneChangerScript : MonoBehaviour
         {
             yield return fadeScript.FadeOut(fadeDuration);
             //saveLoadScript.SavePlayerData(charIndex, playerName, playerCount);
-            SceneManager.LoadScene(1, LoadSceneMode.Single);
+            SceneManager.LoadScene("Circus", LoadSceneMode.Single);
         }
         else if (string.Equals(action, "menu", StringComparison.OrdinalIgnoreCase))
         {

@@ -23,22 +23,20 @@ public class ChooseCharacterScript : MonoBehaviour
         }
         characters[characterIndex].SetActive(true);
 
-        // nastroyka dropdown
         playerCountDropdown.ClearOptions();
-        playerCountDropdown.AddOptions(new System.Collections.Generic.List<string>
-        {
-            "1 Player",
-            "1 & 2 Player"
-        });
+        var options = new System.Collections.Generic.List<string>();
+        for (int i = GameSession.MinPlayers; i <= GameSession.MaxPlayers; i++)
+            options.Add(i + " Players");
+        playerCountDropdown.AddOptions(options);
         playerCountDropdown.value = 0;
+        playerCount = GameSession.MinPlayers;
         playerCountDropdown.RefreshShownValue();
         playerCountDropdown.onValueChanged.AddListener(OnPlayerCountChanged);
     }
 
     public void OnPlayerCountChanged(int index)
     {
-        // index 0 = "1 Player", index 1 = "1 & 2 Player"
-        playerCount = index + 1;
+        playerCount = index + GameSession.MinPlayers;
     }
 
     public void PreviousCharacter()
@@ -69,6 +67,7 @@ public class ChooseCharacterScript : MonoBehaviour
             PlayerPrefs.SetInt("SelectedCharacter", characterIndex);
             PlayerPrefs.SetString("PlayerName", characterName);
             PlayerPrefs.SetInt("PlayerCount", playerCount);   // 1 ili 2
+            GameSession.CreatePlayers(characterName, characterIndex, playerCount, characters.Length);
             StartCoroutine(
                 sceneChangerScript.Delay("play", characterIndex, characterName, playerCount));
         }
