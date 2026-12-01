@@ -27,6 +27,11 @@ public class SceneChangerScript : MonoBehaviour
         StartCoroutine(LoadSceneWithFade("SettingScene"));
     }
 
+    public void GoToLeaderBoard()
+    {
+        StartCoroutine(LoadSceneWithFade("Leaderboard"));
+    }
+
     public void GoToMenu()
     {
         StartCoroutine(LoadSceneWithFade("MainMenu"));
