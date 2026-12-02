@@ -150,7 +150,7 @@ public class ChooseCharacterScript : MonoBehaviour
         }
     }
 
-    // Кнопка Play: запускает игру, когда все игроки подтверждены
+
     public void Play()
     {
         if (!AllPicked)
@@ -159,9 +159,20 @@ public class ChooseCharacterScript : MonoBehaviour
             return;
         }
 
+        // Передаём выбранных игроков в GameSession
         GameSession.SetPlayers(picked);
-        PlayerPrefs.SetInt("PlayerCount", playerCount);
+
+        // Сохраняем весь список перед загрузкой сцены
+        GameSession.SavePlayers();
+
+        Debug.Log("Starting Circus with " + GameSession.players.Count + " players");
+
         StartCoroutine(sceneChangerScript.Delay(
-            "play", picked[0].characterIndex, picked[0].name, playerCount));
+            "play",
+            picked[0].characterIndex,
+            picked[0].name,
+            playerCount
+        ));
     }
+
 }

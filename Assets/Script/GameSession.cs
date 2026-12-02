@@ -1,16 +1,24 @@
-﻿using System.Collections.Generic;
+﻿
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
-[System.Serializable]
+[Serializable]
 public class PlayerData
 {
     public string name;
     public int characterIndex;
     public bool isHuman;
-    public int score;      // для лидерборда
-    public int tileIndex;  // позиция на поле
-    public int goodHits;   // сколько раз попал на «хорошую» клетку
-    public int badHits;    // «неудачные» ходы (для лидерборда)
+    public int score;
+    public int tileIndex;
+    public int goodHits;
+    public int badHits;
+}
+
+[Serializable]
+public class PlayerDataList
+{
+    public List<PlayerData> players;
 }
 
 public static class GameSession
@@ -18,34 +26,98 @@ public static class GameSession
     public const int MinPlayers = 2;
     public const int MaxPlayers = 6;
 
+    private const string SaveKey = "Circus_SelectedPlayers";
+
     public static List<PlayerData> players = new List<PlayerData>();
     public static string winnerName = "";
     public static float playTime = 0f;
 
-    // Используется меню: все игроки выбраны вручную
+    // Получаем игроков из меню
     public static void SetPlayers(List<PlayerData> list)
     {
-        players = new List<PlayerData>(list);
-        foreach (var p in players)
+        players = new List<PlayerData>();
+
+        foreach (var p in list)
         {
-            p.tileIndex = 0;
-            p.score = 0;
-            p.goodHits = 0;
-            p.badHits = 0;
-            p.isHuman = true;
+            players.Add(new PlayerData
+            {
+                name = p.name,
+                characterIndex = p.characterIndex,
+                isHuman = true,
+                tileIndex = 0,
+                score = 0,
+                goodHits = 0,
+                badHits = 0
+            });
         }
+
         winnerName = "";
         playTime = 0f;
     }
 
-    // Запасной вариант: тест Circus напрямую из редактора
-    public static void CreatePlayers(string humanName, int humanCharacter,
-                                     int playerCount, int characterTypes)
+    // Сохраняем ВСЕХ выбранных игроков
+    public static void SavePlayers()
+    {
+        PlayerDataList data = new PlayerDataList();
+        data.players = players;
+
+        string json = JsonUtility.ToJson(data);
+
+        PlayerPrefs.SetString(SaveKey, json);
+        PlayerPrefs.Save();
+
+        Debug.Log("GameSession: saved " + players.Count + " players");
+    }
+
+    // Восстанавливаем игроков в Circus
+    public static bool LoadPlayers()
+    {
+        if (!PlayerPrefs.HasKey(SaveKey))
+        {
+            Debug.LogWarning("GameSession: no saved players");
+            return false;
+        }
+
+        string json = PlayerPrefs.GetString(SaveKey);
+
+        PlayerDataList data = JsonUtility.FromJson<PlayerDataList>(json);
+
+        if (data == null || data.players == null || data.players.Count == 0)
+        {
+            Debug.LogError("GameSession: saved player data is invalid!");
+            return false;
+        }
+
+        players = data.players;
+
+        PlayerPrefs.DeleteKey(SaveKey);
+        PlayerPrefs.Save();
+
+        Debug.Log("GameSession: loaded " + players.Count + " players");
+
+        return true;
+    }
+
+    // Запасной вариант для отдельного запуска Circus
+    public static void CreatePlayers(
+        string humanName,
+        int humanCharacter,
+        int playerCount,
+        int characterTypes)
     {
         players.Clear();
         winnerName = "";
         playTime = 0f;
+
         playerCount = Mathf.Clamp(playerCount, MinPlayers, MaxPlayers);
+
+        if (characterTypes <= 0)
+        {
+            Debug.LogError("GameSession: no character prefabs!");
+            return;
+        }
+
+        humanCharacter = Mathf.Clamp(humanCharacter, 0, characterTypes - 1);
 
         players.Add(new PlayerData
         {
@@ -55,8 +127,13 @@ public static class GameSession
         });
 
         List<int> freeCharacters = new List<int>();
+
         for (int i = 0; i < characterTypes; i++)
-            if (i != humanCharacter) freeCharacters.Add(i);
+        {
+            if (i != humanCharacter)
+                freeCharacters.Add(i);
+        }
+
         Shuffle(freeCharacters);
 
         List<string> names = LoadNames();
@@ -68,9 +145,11 @@ public static class GameSession
             players.Add(new PlayerData
             {
                 name = i < names.Count ? names[i] : "Bot " + (i + 1),
+
                 characterIndex = i < freeCharacters.Count
                     ? freeCharacters[i]
-                    : Random.Range(0, characterTypes),
+                    : UnityEngine.Random.Range(0, characterTypes),
+
                 isHuman = true
             });
         }
@@ -79,16 +158,24 @@ public static class GameSession
     static List<string> LoadNames()
     {
         TextAsset ta = Resources.Load<TextAsset>("playernames");
-        if (ta == null) return new List<string>();
-        return new List<string>(ta.text.Split(new[] { '\r', '\n' },
-            System.StringSplitOptions.RemoveEmptyEntries));
+
+        if (ta == null)
+            return new List<string>();
+
+        return new List<string>(
+            ta.text.Split(
+                new[] { '\r', '\n' },
+                StringSplitOptions.RemoveEmptyEntries
+            )
+        );
     }
 
     static void Shuffle<T>(List<T> list)
     {
         for (int i = list.Count - 1; i > 0; i--)
         {
-            int j = Random.Range(0, i + 1);
+            int j = UnityEngine.Random.Range(0, i + 1);
+
             (list[i], list[j]) = (list[j], list[i]);
         }
     }

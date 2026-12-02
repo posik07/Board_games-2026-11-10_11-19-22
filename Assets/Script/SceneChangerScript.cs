@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -64,12 +64,20 @@ public class SceneChangerScript : MonoBehaviour
             Application.Quit();
 #endif
         }
+
         else if (string.Equals(action, "play", StringComparison.OrdinalIgnoreCase))
         {
-            yield return fadeScript.FadeOut(fadeDuration);
-            //saveLoadScript.SavePlayerData(charIndex, playerName, playerCount);
+            // Дополнительно сохраняем игроков перед переходом
+            GameSession.SavePlayers();
+
+            if (fadeScript != null)
+                yield return fadeScript.FadeOut(fadeDuration);
+
+            Debug.Log("Loading Circus...");
+
             SceneManager.LoadScene("Circus", LoadSceneMode.Single);
         }
+
         else if (string.Equals(action, "menu", StringComparison.OrdinalIgnoreCase))
         {
             yield return fadeScript.FadeOut(fadeDuration);

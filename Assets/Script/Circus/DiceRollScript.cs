@@ -21,10 +21,11 @@ public class DiceRollScript : MonoBehaviour
         rb = GetComponent<Rigidbody>();
         rb.isKinematic = true;
         pos = transform.position;
-        transform.rotation = new Quaternion(
+        transform.rotation = Quaternion.Euler(
             Random.Range(0, 360),
             Random.Range(0, 360),
-            Random.Range(0, 360), 0);
+            Random.Range(0, 360)
+        );
     }
 
     // Update is called once per frame
