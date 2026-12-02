@@ -1,5 +1,7 @@
+﻿using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
+using static UnityEditor.Experimental.GraphView.GraphView;
 
 public class ChooseCharacterScript : MonoBehaviour
 {
@@ -7,24 +9,30 @@ public class ChooseCharacterScript : MonoBehaviour
     int characterIndex;
 
     public GameObject inputField;
-    string characterName;
 
-    public TMP_Dropdown playerCountDropdown;   // novoe pole
-    public int playerCount = 1;                // po umolchaniyu 1 igrok
+    public TMP_Dropdown playerCountDropdown;
+    public int playerCount = GameSession.MinPlayers;
+
+    [Header("UI")]
+    public TMP_Text playerLabel;        // "Player 1 / 3" -> "Let's play!"
+    public GameObject confirmButton;    // кнопка-галочка
 
     public SceneChangerScript sceneChangerScript;
+
+    readonly List<PlayerData> picked = new List<PlayerData>();
+    bool AllPicked => picked.Count >= playerCount;
+
+    
 
     void Awake()
     {
         characterIndex = 0;
         foreach (GameObject character in characters)
-        {
             character.SetActive(false);
-        }
         characters[characterIndex].SetActive(true);
 
         playerCountDropdown.ClearOptions();
-        var options = new System.Collections.Generic.List<string>();
+        var options = new List<string>();
         for (int i = GameSession.MinPlayers; i <= GameSession.MaxPlayers; i++)
             options.Add(i + " Players");
         playerCountDropdown.AddOptions(options);
@@ -32,46 +40,128 @@ public class ChooseCharacterScript : MonoBehaviour
         playerCount = GameSession.MinPlayers;
         playerCountDropdown.RefreshShownValue();
         playerCountDropdown.onValueChanged.AddListener(OnPlayerCountChanged);
+
+        ShowStep();
     }
 
     public void OnPlayerCountChanged(int index)
     {
         playerCount = index + GameSession.MinPlayers;
+        picked.Clear();          // выбор игроков начинается заново
+        ShowStep();
+    }
+
+    string StepText()
+    {
+        return "Player " + (picked.Count + 1) + " / " + playerCount;
+    }
+
+    void SetLabel(string text)
+    {
+        if (playerLabel != null) playerLabel.text = text;
+    }
+
+    bool IsTaken(int index)
+    {
+        foreach (var p in picked)
+            if (p.characterIndex == index) return true;
+        return false;
+    }
+
+    void ShowCharacter(int index)
+    {
+        characters[characterIndex].SetActive(false);
+        characterIndex = index;
+        characters[characterIndex].SetActive(true);
+    }
+
+    // Подготовка экрана для следующего игрока
+    void ShowStep()
+    {
+        SetLabel(StepText());
+
+        var input = inputField.GetComponent<TMP_InputField>();
+        input.text = "";
+        input.interactable = true;
+        if (confirmButton != null) confirmButton.SetActive(true);
+
+        int free = 0;
+        while (free < characters.Length - 1 && IsTaken(free)) free++;
+        ShowCharacter(free);
     }
 
     public void PreviousCharacter()
     {
-        characters[characterIndex].SetActive(false);
-        characterIndex--;
-        if (characterIndex == -1)
-            characterIndex = characters.Length - 1;
-
-        characters[characterIndex].SetActive(true);
+        int i = characterIndex;
+        for (int n = 0; n < characters.Length; n++)
+        {
+            i--;
+            if (i < 0) i = characters.Length - 1;
+            if (!IsTaken(i)) break;
+        }
+        ShowCharacter(i);
     }
 
     public void NextCharacter()
     {
-        characters[characterIndex].SetActive(false);
-        characterIndex++;
-        if (characterIndex == characters.Length)
-            characterIndex = 0;
-
-        characters[characterIndex].SetActive(true);
+        int i = characterIndex;
+        for (int n = 0; n < characters.Length; n++)
+        {
+            i++;
+            if (i >= characters.Length) i = 0;
+            if (!IsTaken(i)) break;
+        }
+        ShowCharacter(i);
     }
 
-    public void Play()
+    // Кнопка-галочка: подтверждает текущего игрока
+    public void ConfirmPlayer()
     {
-        characterName = inputField.GetComponent<TMP_InputField>().text;
-        if (characterName.Length > 2)
+        if (AllPicked) return;
+
+        var input = inputField.GetComponent<TMP_InputField>();
+        string playerName = input.text.Trim();
+
+        if (playerName.Length <= 2)
         {
-            PlayerPrefs.SetInt("SelectedCharacter", characterIndex);
-            PlayerPrefs.SetString("PlayerName", characterName);
-            PlayerPrefs.SetInt("PlayerCount", playerCount);   // 1 ili 2
-            GameSession.CreatePlayers(characterName, characterIndex, playerCount, characters.Length);
-            StartCoroutine(
-                sceneChangerScript.Delay("play", characterIndex, characterName, playerCount));
+            SetLabel(StepText() + " - name: at least 3 letters!");
+            input.Select();
+            return;
+        }
+
+        picked.Add(new PlayerData
+        {
+            name = playerName,
+            characterIndex = characterIndex,
+            isHuman = true
+        });
+
+        if (!AllPicked)
+        {
+            ShowStep();
+            input.Select();
         }
         else
-            inputField.GetComponent<TMP_InputField>().Select();
+        {
+            input.text = "";
+            input.interactable = false;
+            if (confirmButton != null) confirmButton.SetActive(false);
+            SetLabel("Let's play!");
+        }
+    }
+
+    // Кнопка Play: запускает игру, когда все игроки подтверждены
+    public void Play()
+    {
+        if (!AllPicked)
+        {
+            SetLabel(StepText() + " - press the checkmark!");
+            return;
+        }
+
+        GameSession.SetPlayers(picked);
+        PlayerPrefs.SetInt("PlayerCount", playerCount);
+        StartCoroutine(sceneChangerScript.Delay(
+            "play", picked[0].characterIndex, picked[0].name, playerCount));
     }
 }

@@ -12,17 +12,25 @@ public class PlayerScript : MonoBehaviour
 
     void Start()
     {
-        // если сцену запустили напрямую из редактора, создаём тестовых игроков
+        if (playerPrefabs == null || playerPrefabs.Length == 0)
+        {
+            Debug.LogError("PlayerScript: playerPrefabs пустой! Перетащи 7 префабов из Assets/Prefabs.");
+            return;
+        }
+
         if (GameSession.players.Count == 0)
             GameSession.CreatePlayers("Player", 0, 4, playerPrefabs.Length);
+
+        BoardPath board = FindFirstObjectByType<BoardPath>();
 
         for (int i = 0; i < GameSession.players.Count; i++)
         {
             PlayerData data = GameSession.players[i];
-            Vector3 pos = spawnPoint.transform.position + spawnOffset * i;
+            Vector3 pos = board != null
+                ? board.GetPlayerPosition(0, i)
+                : spawnPoint.transform.position + spawnOffset * i;
 
-            GameObject go = Instantiate(playerPrefabs[data.characterIndex],
-                                        pos, Quaternion.identity);
+            GameObject go = Instantiate(playerPrefabs[data.characterIndex], pos, Quaternion.identity);
             go.GetComponent<NameScript>().SetPlayerName(data.name);
             spawnedPlayers.Add(go);
         }

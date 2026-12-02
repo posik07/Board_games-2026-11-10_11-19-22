@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 public class DiceRollScript : MonoBehaviour
 {
@@ -30,14 +30,14 @@ public class DiceRollScript : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        if(rb != null)
-            if(Input.GetMouseButtonDown(0) && isLanded || 
+        if (rb != null)
+            if (Input.GetMouseButtonDown(0) && isLanded ||
                 Input.GetMouseButtonDown(0) && !firstThrow)
             {
                 Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
                 RaycastHit hit;
-                if(Physics.Raycast(ray, out hit))
-                    if(hit.collider != null &&
+                if (Physics.Raycast(ray, out hit))
+                    if (hit.collider != null &&
                         hit.collider.gameObject == this.gameObject)
                     {
                         if (!firstThrow)
@@ -45,7 +45,7 @@ public class DiceRollScript : MonoBehaviour
 
                         RollDice();
                     }
-                
+
             }
     }
 

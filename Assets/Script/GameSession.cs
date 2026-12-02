@@ -7,8 +7,10 @@ public class PlayerData
     public string name;
     public int characterIndex;
     public bool isHuman;
-    public int score;      // пригодится для лидерборда
-    public int tileIndex;  // позиция на поле (пригодится в игре)
+    public int score;      // для лидерборда
+    public int tileIndex;  // позиция на поле
+    public int goodHits;   // сколько раз попал на «хорошую» клетку
+    public int badHits;    // «неудачные» ходы (для лидерборда)
 }
 
 public static class GameSession
@@ -17,11 +19,32 @@ public static class GameSession
     public const int MaxPlayers = 6;
 
     public static List<PlayerData> players = new List<PlayerData>();
+    public static string winnerName = "";
+    public static float playTime = 0f;
 
+    // Используется меню: все игроки выбраны вручную
+    public static void SetPlayers(List<PlayerData> list)
+    {
+        players = new List<PlayerData>(list);
+        foreach (var p in players)
+        {
+            p.tileIndex = 0;
+            p.score = 0;
+            p.goodHits = 0;
+            p.badHits = 0;
+            p.isHuman = true;
+        }
+        winnerName = "";
+        playTime = 0f;
+    }
+
+    // Запасной вариант: тест Circus напрямую из редактора
     public static void CreatePlayers(string humanName, int humanCharacter,
                                      int playerCount, int characterTypes)
     {
         players.Clear();
+        winnerName = "";
+        playTime = 0f;
         playerCount = Mathf.Clamp(playerCount, MinPlayers, MaxPlayers);
 
         players.Add(new PlayerData
@@ -31,13 +54,11 @@ public static class GameSession
             isHuman = true
         });
 
-        // свободные персонажи (без выбранного игроком)
         List<int> freeCharacters = new List<int>();
         for (int i = 0; i < characterTypes; i++)
             if (i != humanCharacter) freeCharacters.Add(i);
         Shuffle(freeCharacters);
 
-        // имена ботов из Resources/playernames.txt
         List<string> names = LoadNames();
         names.RemoveAll(n => n == humanName);
         Shuffle(names);
@@ -50,7 +71,7 @@ public static class GameSession
                 characterIndex = i < freeCharacters.Count
                     ? freeCharacters[i]
                     : Random.Range(0, characterTypes),
-                isHuman = false
+                isHuman = true
             });
         }
     }
