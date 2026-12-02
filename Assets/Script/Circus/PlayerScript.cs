@@ -14,7 +14,7 @@ public class PlayerScript : MonoBehaviour
     {
         if (playerPrefabs == null || playerPrefabs.Length == 0)
         {
-            Debug.LogError("PlayerScript: playerPrefabs пустой! Перетащи 7 префабов из Assets/Prefabs.");
+            Debug.LogError("PlayerScript: playerPrefabs пустой!");
             return;
         }
 
@@ -22,17 +22,27 @@ public class PlayerScript : MonoBehaviour
             GameSession.CreatePlayers("Player", 0, 4, playerPrefabs.Length);
 
         BoardPath board = FindFirstObjectByType<BoardPath>();
+        Debug.Log("PlayerScript: players=" + GameSession.players.Count + ", board found=" + (board != null));
 
         for (int i = 0; i < GameSession.players.Count; i++)
         {
             PlayerData data = GameSession.players[i];
-            Vector3 pos = board != null
-                ? board.GetPlayerPosition(0, i)
-                : spawnPoint.transform.position + spawnOffset * i;
+            try
+            {
+                Vector3 pos = board != null
+                    ? board.GetPlayerPosition(data.tileIndex, i)
+                    : spawnPoint.transform.position + spawnOffset * i;
 
-            GameObject go = Instantiate(playerPrefabs[data.characterIndex], pos, Quaternion.identity);
-            go.GetComponent<NameScript>().SetPlayerName(data.name);
-            spawnedPlayers.Add(go);
+                GameObject go = Instantiate(playerPrefabs[data.characterIndex], pos, Quaternion.identity);
+                var nameScript = go.GetComponent<NameScript>();
+                if (nameScript != null) nameScript.SetPlayerName(data.name);
+                spawnedPlayers.Add(go);
+                Debug.Log("PlayerScript: spawned " + data.name + " at " + pos);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError("PlayerScript: не удалось создать " + data.name + ": " + e);
+            }
         }
     }
 }

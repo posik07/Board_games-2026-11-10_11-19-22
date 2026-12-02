@@ -27,6 +27,8 @@ public class GameManager : MonoBehaviour
             Debug.LogError("GameManager: нужны PlayerScript, BoardPath и DiceRollScript в сцене!");
             return;
         }
+        Show("Loading...");
+        Debug.Log("GameManager: started, tiles=" + board.TileCount);
         diceRb = dice.GetComponent<Rigidbody>();
         StartCoroutine(GameLoop());
     }
@@ -38,7 +40,7 @@ public class GameManager : MonoBehaviour
         int count = GameSession.players.Count;
         if (count == 0 || playerScript.spawnedPlayers.Count != count)
         {
-            Debug.LogError("GameManager: игроки не созданы (проверь Player Prefabs в PlayerScript).");
+            Debug.LogError("GameManager: players=" + count + ", spawned=" + playerScript.spawnedPlayers.Count);
             yield break;
         }
 
@@ -94,7 +96,6 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    // Ждём бросок (кубик начинает двигаться), потом остановку и число.
     IEnumerator WaitForRoll(System.Action<int> result)
     {
         while (true)
@@ -103,19 +104,20 @@ public class GameManager : MonoBehaviour
             while (diceRb.isKinematic || diceRb.linearVelocity.sqrMagnitude < 0.5f)
                 yield return null;
 
-            // 2) кубик остановился, и число определилось
-            float timer = 0f, stable = 0f;
+            // 2) кубик лежит неподвижно
+            float timer = 0f, still = 0f;
             bool ok = false;
             while (timer < rollTimeout)
             {
-                bool still = !diceRb.isKinematic &&
-                             diceRb.linearVelocity.sqrMagnitude < 0.0001f;
-                if (dice.isLanded && still)
+                bool resting = !diceRb.isKinematic &&
+                               diceRb.linearVelocity.sqrMagnitude < 0.0025f &&
+                               diceRb.angularVelocity.sqrMagnitude < 0.0025f;
+                if (resting)
                 {
-                    stable += Time.deltaTime;
-                    if (stable >= 0.6f) { ok = true; break; }
+                    still += Time.deltaTime;
+                    if (still >= 0.8f) { ok = true; break; }
                 }
-                else stable = 0f;
+                else still = 0f;
                 timer += Time.deltaTime;
                 yield return null;
             }
@@ -125,9 +127,32 @@ public class GameManager : MonoBehaviour
             dice.ResetDice();   // твой же метод
         }
 
-        if (!int.TryParse(dice.diceFaceNumb, out int value) || value < 1 || value > 6)
-            value = Random.Range(1, 7);
+        // число: берём то, что определил твой SideDetector; если он не сработал, считаем сами
+        int value;
+        if (!dice.isLanded || !int.TryParse(dice.diceFaceNumb, out value) || value < 1 || value > 6)
+        {
+            value = LowestFace();
+            dice.diceFaceNumb = value.ToString();
+            dice.isLanded = true;   // чтобы RolledNumberScript показал число
+        }
+        Debug.Log("GameManager: dice = " + value);
         result(value);
+    }
+
+    // номер самой нижней грани (так же выбирает SideDetector)
+    int LowestFace()
+    {
+        int best = Random.Range(1, 7);
+        float lowest = float.MaxValue;
+        foreach (Transform c in dice.transform)
+        {
+            if (int.TryParse(c.name, out int n) && n >= 1 && n <= 6 && c.position.y < lowest)
+            {
+                lowest = c.position.y;
+                best = n;
+            }
+        }
+        return best;
     }
 
     IEnumerator MoveTo(int slot, Transform tr, Animator anim, int from, int to)

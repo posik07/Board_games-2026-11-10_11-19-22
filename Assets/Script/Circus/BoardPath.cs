@@ -87,16 +87,23 @@ public class BoardPath : MonoBehaviour
 
         if (label != "")
         {
-            GameObject lg = new GameObject("Label");
-            lg.transform.SetParent(root.transform, false);
-            lg.transform.localPosition = new Vector3(0, TileHeight + 0.01f, 0);
-            lg.transform.localRotation = Quaternion.Euler(90, 0, 0);
-            var tmp = lg.AddComponent<TextMeshPro>();
-            tmp.text = label;
-            tmp.fontSize = 4;
-            tmp.alignment = TextAlignmentOptions.Center;
-            tmp.color = Color.black;
-            tmp.rectTransform.sizeDelta = new Vector2(tileSize, tileSize);
+            try
+            {
+                GameObject lg = new GameObject("Label");
+                lg.transform.SetParent(root.transform, false);
+                lg.transform.localPosition = new Vector3(0, TileHeight + 0.01f, 0);
+                lg.transform.localRotation = Quaternion.Euler(90, 0, 0);
+                var tmp = lg.AddComponent<TextMeshPro>();
+                tmp.text = label;
+                tmp.fontSize = 4;
+                tmp.alignment = TextAlignmentOptions.Center;
+                tmp.color = Color.black;
+                tmp.rectTransform.sizeDelta = new Vector2(tileSize, tileSize);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("BoardPath: подпись клетки не создана: " + e.Message);
+            }
         }
     }
 
