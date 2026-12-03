@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -25,6 +25,7 @@ public class GameManager : MonoBehaviour
         if (playerScript == null || board == null || dice == null)
         {
             Debug.LogError("GameManager: нужны PlayerScript, BoardPath и DiceRollScript в сцене!");
+            Show("ERROR: PlayerScript / BoardPath / DiceRollScript not found");
             return;
         }
         Show("Loading...");
@@ -41,6 +42,7 @@ public class GameManager : MonoBehaviour
         if (count == 0 || playerScript.spawnedPlayers.Count != count)
         {
             Debug.LogError("GameManager: players=" + count + ", spawned=" + playerScript.spawnedPlayers.Count);
+            Show("ERROR: players=" + count + ", spawned=" + playerScript.spawnedPlayers.Count + " (see Console)");
             yield break;
         }
 
@@ -180,7 +182,8 @@ public class GameManager : MonoBehaviour
     IEnumerator Win(PlayerData winner)
     {
         GameSession.winnerName = winner.name;
-        GameSession.playTime = Time.time - startTime;
+        GameSession.playTime = Time.time - startTime;   // время паузы не считается
+        LeaderboardData.SaveGame(GameSession.players, winner, GameSession.playTime);
         Show(winner.name + " wins!");
         yield return new WaitForSeconds(3f);
 

@@ -1,70 +1,78 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 public class DiceRollScript : MonoBehaviour
 {
     Rigidbody rb;
     Vector3 pos;
     [SerializeField] private float maxRandForce, startRollingForce;
-    float forceX, forceY, forceZ;
+
     public string diceFaceNumb;
     public bool isLanded = false;
     public bool firstThrow = false;
 
+    public bool canThrow = true;   // CircusGame разрешает бросок только в нужный момент
+    public int rollCount = 0;      // сколько раз кубик бросили (по нему игра узнаёт о броске)
 
     void Awake()
-    {
-        Initialize();
-    }
-
-    private void Initialize()
     {
         rb = GetComponent<Rigidbody>();
         rb.isKinematic = true;
         pos = transform.position;
-        transform.rotation = Quaternion.Euler(
-            Random.Range(0, 360),
-            Random.Range(0, 360),
-            Random.Range(0, 360)
-        );
+        transform.rotation = Random.rotation;
     }
 
-    // Update is called once per frame
     void Update()
     {
-        if (rb != null)
-            if (Input.GetMouseButtonDown(0) && isLanded ||
-                Input.GetMouseButtonDown(0) && !firstThrow)
+        if (rb == null || !canThrow || Time.timeScale == 0f) return;
+        if (!Input.GetMouseButtonDown(0)) return;
+
+        Camera cam = Camera.main;
+        if (cam == null) cam = FindFirstObjectByType<Camera>();
+        if (cam == null) return;
+
+        // RaycastAll: перед кубиком могут стоять триггеры (грани) - их пропускаем
+        Ray ray = cam.ScreenPointToRay(Input.mousePosition);
+        foreach (RaycastHit hit in Physics.RaycastAll(ray, 100f))
+        {
+            if (hit.collider != null && hit.collider.transform.IsChildOf(transform))
             {
-                Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
-                RaycastHit hit;
-                if (Physics.Raycast(ray, out hit))
-                    if (hit.collider != null &&
-                        hit.collider.gameObject == this.gameObject)
-                    {
-                        if (!firstThrow)
-                            firstThrow = true;
-
-                        RollDice();
-                    }
-
+                Roll();
+                return;
             }
+        }
     }
 
-    private void RollDice()
+    // Публичный: можно вызывать и кнопкой
+    public void Roll()
     {
+        if (rb == null || !canThrow) return;
+
+        firstThrow = true;
+        isLanded = false;
+        diceFaceNumb = "?";
+        rollCount++;
+
         rb.isKinematic = false;
-        forceX = Random.Range(0, maxRandForce);
-        forceY = Random.Range(0, maxRandForce);
-        forceZ = Random.Range(0, maxRandForce);
-        rb.AddForce(Vector3.up * Random.Range(800, startRollingForce));
-        rb.AddTorque(forceX, forceY, forceZ);
+        transform.rotation = Random.rotation;
+        rb.AddForce(Vector3.up * Random.Range(800f, Mathf.Max(startRollingForce, 1000f)));
+        rb.AddTorque(
+            Random.Range(0f, maxRandForce),
+            Random.Range(0f, maxRandForce),
+            Random.Range(0f, maxRandForce));
     }
 
     public void ResetDice()
     {
+        if (rb == null) rb = GetComponent<Rigidbody>();
+        if (!rb.isKinematic)
+        {
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+        }
         rb.isKinematic = true;
         firstThrow = false;
         isLanded = false;
         transform.position = pos;
+        transform.rotation = Random.rotation;
     }
 }

@@ -1,7 +1,6 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
-using static UnityEditor.Experimental.GraphView.GraphView;
 
 public class ChooseCharacterScript : MonoBehaviour
 {
@@ -20,7 +19,7 @@ public class ChooseCharacterScript : MonoBehaviour
     public SceneChangerScript sceneChangerScript;
 
     readonly List<PlayerData> picked = new List<PlayerData>();
-    bool AllPicked => picked.Count >= playerCount;
+    bool AllPicked => picked.Count >= 1;   // выбираем только себя, остальные - боты
 
     
 
@@ -47,13 +46,18 @@ public class ChooseCharacterScript : MonoBehaviour
     public void OnPlayerCountChanged(int index)
     {
         playerCount = index + GameSession.MinPlayers;
-        picked.Clear();          // выбор игроков начинается заново
-        ShowStep();
+        if (AllPicked) SetLabel(ReadyText());
+        else ShowStep();
     }
 
     string StepText()
     {
-        return "Player " + (picked.Count + 1) + " / " + playerCount;
+        return "Your name & hero  (+" + (playerCount - 1) + " bots)";
+    }
+
+    string ReadyText()
+    {
+        return "Let's play!  (+" + (playerCount - 1) + " bots)";
     }
 
     void SetLabel(string text)
@@ -124,7 +128,7 @@ public class ChooseCharacterScript : MonoBehaviour
 
         if (playerName.Length <= 2)
         {
-            SetLabel(StepText() + " - name: at least 3 letters!");
+            SetLabel("Name: at least 3 letters!");
             input.Select();
             return;
         }
@@ -146,7 +150,7 @@ public class ChooseCharacterScript : MonoBehaviour
             input.text = "";
             input.interactable = false;
             if (confirmButton != null) confirmButton.SetActive(false);
-            SetLabel("Let's play!");
+            SetLabel(ReadyText());
         }
     }
 
@@ -159,8 +163,9 @@ public class ChooseCharacterScript : MonoBehaviour
             return;
         }
 
-        // Передаём выбранных игроков в GameSession
-        GameSession.SetPlayers(picked);
+        // игрок из меню + боты на остальные места
+        var all = GameSession.BuildWithBots(picked[0], playerCount, characters.Length);
+        GameSession.SetPlayers(all);
 
         // Сохраняем весь список перед загрузкой сцены
         GameSession.SavePlayers();

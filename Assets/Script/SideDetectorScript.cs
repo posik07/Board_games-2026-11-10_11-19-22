@@ -3,28 +3,35 @@ using UnityEngine;
 public class SideDetectorScript : MonoBehaviour
 {
     DiceRollScript diceRollScript;
+    Rigidbody diceRb;
 
-
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Awake()
     {
         diceRollScript = FindFirstObjectByType<DiceRollScript>();
+        if (diceRollScript != null) diceRb = diceRollScript.GetComponent<Rigidbody>();
     }
 
     private void OnTriggerStay(Collider other)
     {
-        if (diceRollScript != null)
+        if (diceRollScript == null || diceRb == null)
         {
-            if (diceRollScript.GetComponent<Rigidbody>().linearVelocity == Vector3.zero)
-            {
-                diceRollScript.isLanded = true;
-                diceRollScript.diceFaceNumb = other.name;
-            }
-            else
+            Debug.LogError("DiceRollScript not found in the scene.");
+            return;
+        }
 
-                diceRollScript.isLanded = false;
+        // раньше требовалась скорость ровно 0, из-за этого число часто не показывалось
+        bool still = !diceRb.isKinematic &&
+                     diceRb.linearVelocity.sqrMagnitude < 0.0025f &&
+                     diceRb.angularVelocity.sqrMagnitude < 0.0025f;
+
+        if (still)
+        {
+            diceRollScript.isLanded = true;
+            diceRollScript.diceFaceNumb = other.name;
         }
         else
-            Debug.LogError("DiceRollScript not found in the scene.");
+        {
+            diceRollScript.isLanded = false;
+        }
     }
 }

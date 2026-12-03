@@ -1,4 +1,4 @@
-﻿
+
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -43,7 +43,7 @@ public static class GameSession
             {
                 name = p.name,
                 characterIndex = p.characterIndex,
-                isHuman = true,
+                isHuman = p.isHuman,
                 tileIndex = 0,
                 score = 0,
                 goodHits = 0,
@@ -74,6 +74,12 @@ public static class GameSession
     {
         if (!PlayerPrefs.HasKey(SaveKey))
         {
+            // игроки уже лежат в памяти (их выставил SetPlayers в меню)
+            if (players != null && players.Count >= MinPlayers)
+            {
+                Debug.Log("GameSession: using players from memory: " + players.Count);
+                return true;
+            }
             Debug.LogWarning("GameSession: no saved players");
             return false;
         }
@@ -150,9 +156,38 @@ public static class GameSession
                     ? freeCharacters[i]
                     : UnityEngine.Random.Range(0, characterTypes),
 
-                isHuman = true
+                isHuman = false
             });
         }
+    }
+
+    // Игрок из меню + боты на остальные места (боты получают свободных персонажей)
+    public static List<PlayerData> BuildWithBots(PlayerData human, int total, int characterTypes)
+    {
+        total = Mathf.Clamp(total, MinPlayers, MaxPlayers);
+        human.isHuman = true;
+
+        List<PlayerData> result = new List<PlayerData> { human };
+
+        List<int> free = new List<int>();
+        for (int i = 0; i < characterTypes; i++)
+            if (i != human.characterIndex) free.Add(i);
+        Shuffle(free);
+
+        List<string> names = LoadNames();
+        names.RemoveAll(n => n.Trim() == human.name);
+        Shuffle(names);
+
+        for (int i = 0; i < total - 1; i++)
+        {
+            result.Add(new PlayerData
+            {
+                name = i < names.Count ? names[i].Trim() : "Bot " + (i + 1),
+                characterIndex = i < free.Count ? free[i] : UnityEngine.Random.Range(0, characterTypes),
+                isHuman = false
+            });
+        }
+        return result;
     }
 
     static List<string> LoadNames()
