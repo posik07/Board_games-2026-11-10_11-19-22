@@ -46,8 +46,13 @@ public class ChooseCharacterScript : MonoBehaviour
     public void OnPlayerCountChanged(int index)
     {
         playerCount = index + GameSession.MinPlayers;
+
+        // Поле имени НЕ трогаем: введённое имя остаётся, поле остаётся активным
+        var input = inputField.GetComponent<TMP_InputField>();
+        input.interactable = true;
+
         if (AllPicked) SetLabel(ReadyText());
-        else ShowStep();
+        else SetLabel(StepText());
     }
 
     string StepText()
@@ -65,10 +70,10 @@ public class ChooseCharacterScript : MonoBehaviour
         if (playerLabel != null) playerLabel.text = text;
     }
 
+    // Выбирает только один живой игрок (остальные - боты), поэтому занятых героев нет:
+    // иначе после подтверждения стрелки пропускали бы уже выбранного героя.
     bool IsTaken(int index)
     {
-        foreach (var p in picked)
-            if (p.characterIndex == index) return true;
         return false;
     }
 
@@ -85,7 +90,6 @@ public class ChooseCharacterScript : MonoBehaviour
         SetLabel(StepText());
 
         var input = inputField.GetComponent<TMP_InputField>();
-        input.text = "";
         input.interactable = true;
         if (confirmButton != null) confirmButton.SetActive(true);
 
@@ -121,8 +125,6 @@ public class ChooseCharacterScript : MonoBehaviour
     // Кнопка-галочка: подтверждает текущего игрока
     public void ConfirmPlayer()
     {
-        if (AllPicked) return;
-
         var input = inputField.GetComponent<TMP_InputField>();
         string playerName = input.text.Trim();
 
@@ -133,6 +135,7 @@ public class ChooseCharacterScript : MonoBehaviour
             return;
         }
 
+        picked.Clear();
         picked.Add(new PlayerData
         {
             name = playerName,
@@ -140,28 +143,32 @@ public class ChooseCharacterScript : MonoBehaviour
             isHuman = true
         });
 
-        if (!AllPicked)
-        {
-            ShowStep();
-            input.Select();
-        }
-        else
-        {
-            input.text = "";
-            input.interactable = false;
-            if (confirmButton != null) confirmButton.SetActive(false);
-            SetLabel(ReadyText());
-        }
+        // Имя остаётся в поле и поле остаётся активным, чтобы его можно было поменять
+        input.interactable = true;
+        SetLabel(ReadyText());
     }
 
 
     public void Play()
     {
-        if (!AllPicked)
+        // Берём актуальные имя и героя прямо из полей (даже если галочку не нажали
+        // или имя/героя поменяли после подтверждения)
+        var input = inputField.GetComponent<TMP_InputField>();
+        string playerName = input.text.Trim();
+        if (playerName.Length <= 2)
         {
-            SetLabel(StepText() + " - press the checkmark!");
+            SetLabel("Name: at least 3 letters!");
+            input.interactable = true;
+            input.Select();
             return;
         }
+        picked.Clear();
+        picked.Add(new PlayerData
+        {
+            name = playerName,
+            characterIndex = characterIndex,
+            isHuman = true
+        });
 
         // игрок из меню + боты на остальные места
         var all = GameSession.BuildWithBots(picked[0], playerCount, characters.Length);

@@ -20,6 +20,33 @@ public class BoardPath : MonoBehaviour
 
     const float TileHeight = 0.04f;
 
+    // Материал клеток. Лежит в Assets/Resources/TileMaterial.mat (URP Lit), поэтому его шейдер
+    // попадает в build. Раньше клетки брали стандартный материал примитива, у которого в build
+    // шейдер отсутствовал -> лиловые клетки.
+    static Material baseTileMaterial;
+
+    static Material CreateTileMaterial(Color color)
+    {
+        if (baseTileMaterial == null)
+            baseTileMaterial = Resources.Load<Material>("TileMaterial");
+
+        Material m;
+        if (baseTileMaterial != null)
+        {
+            m = new Material(baseTileMaterial);
+        }
+        else
+        {
+            Shader s = Shader.Find("Universal Render Pipeline/Lit");
+            if (s == null) s = Shader.Find("Universal Render Pipeline/Unlit");
+            if (s == null) s = Shader.Find("Sprites/Default");
+            m = new Material(s);
+        }
+        m.color = color;
+        if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", color);
+        return m;
+    }
+
     Vector3[] positions;
     TileType[] types;
     public int TileCount => positions.Length;
@@ -83,7 +110,7 @@ public class BoardPath : MonoBehaviour
             case TileType.Finish: color = new Color(1f, 0.82f, 0.2f); label = "FINISH"; break;
             default: color = new Color(0.85f, 0.85f, 0.9f); break;
         }
-        cube.GetComponent<Renderer>().material.color = color;
+        cube.GetComponent<Renderer>().sharedMaterial = CreateTileMaterial(color);
 
         if (label != "")
         {

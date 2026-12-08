@@ -47,6 +47,12 @@ public class SceneChangerScript : MonoBehaviour
         StartCoroutine(Delay("quit", -1, "", -1));
     }
 
+    // Это имя вызывает кнопка EXIT в сцене MainMenu (UnityEvent хранит имя метода как текст)
+    public void ExitGame()
+    {
+        CloseGame();
+    }
+
     
     public IEnumerator Delay(string action, int charIndex, string playerName, int playerCount)
     {
@@ -55,8 +61,9 @@ public class SceneChangerScript : MonoBehaviour
 
         if (string.Equals(action, "quit", StringComparison.OrdinalIgnoreCase))
         {
-            yield return fadeScript.FadeOut(fadeDuration);
-            PlayerPrefs.DeleteAll();
+            if (fadeScript != null)
+                yield return fadeScript.FadeOut(fadeDuration);
+            PlayerPrefs.Save();   // DeleteAll() стирал настройки и лидерборд при выходе
 
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;

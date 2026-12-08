@@ -51,6 +51,7 @@ public class CircusGame : MonoBehaviour
 
     readonly List<PlayerData> actors = new List<PlayerData>();
     readonly List<Transform> bodies = new List<Transform>();
+    readonly List<float> footOffsets = new List<float>();   // расстояние от pivot персонажа до его ног
     readonly List<string> errors = new List<string>();
 
     string status = "Starting...";
@@ -148,6 +149,10 @@ public class CircusGame : MonoBehaviour
 
                 FitAndSort(go);
 
+                // ноги персонажа должны стоять на клетке, а не торчать из неё по пояс
+                footOffsets.Add(ComputeFootOffset(go));
+                go.transform.position = Pos(slot, data.tileIndex);
+
                 actors.Add(data);
                 bodies.Add(go.transform);
             }
@@ -177,6 +182,26 @@ public class CircusGame : MonoBehaviour
         }
     }
 
+    // Только спрайты персонажа (без текста с именем): считаем, насколько pivot выше самой нижней точки спрайта
+    float ComputeFootOffset(GameObject go)
+    {
+        SpriteRenderer[] srs = go.GetComponentsInChildren<SpriteRenderer>(true);
+        if (srs.Length == 0) return 0f;
+        float minY = float.MaxValue;
+        foreach (var s in srs)
+            if (s.sprite != null && s.enabled) minY = Mathf.Min(minY, s.bounds.min.y);
+        if (minY == float.MaxValue) return 0f;
+        return Mathf.Max(0f, go.transform.position.y - minY) + 0.02f;
+    }
+
+    // позиция персонажа на клетке: ноги на поверхности клетки
+    Vector3 Pos(int slot, int tile)
+    {
+        Vector3 p = board.GetPlayerPosition(tile, slot);
+        p.y = p.y - board.characterYOffset + (slot < footOffsets.Count ? footOffsets[slot] : board.characterYOffset);
+        return p;
+    }
+
     // ------------------------------------------------ ход игры
 
     IEnumerator GameLoop()
@@ -197,9 +222,7 @@ public class CircusGame : MonoBehaviour
             Show(data.name + " rolled " + roll);
             yield return new WaitForSeconds(0.6f);
 
-            int target = Mathf.Min(data.tileIndex + roll, last);
-            yield return MoveTo(current, tr, anim, data.tileIndex, target);
-            data.tileIndex = target;
+            yield return Advance(current, tr, anim, data, roll);
 
             TileType type = board.GetTileType(data.tileIndex);
             if (type == TileType.Good)
@@ -208,9 +231,7 @@ public class CircusGame : MonoBehaviour
                 Show(data.name + ": good tile! +" + board.goodBonus);
                 PlaySfx("good");
                 yield return new WaitForSeconds(0.6f);
-                int t2 = Mathf.Min(data.tileIndex + board.goodBonus, last);
-                yield return MoveTo(current, tr, anim, data.tileIndex, t2);
-                data.tileIndex = t2;
+                yield return Advance(current, tr, anim, data, board.goodBonus);
             }
             else if (type == TileType.Bad)
             {
@@ -233,6 +254,31 @@ public class CircusGame : MonoBehaviour
             yield return new WaitForSeconds(0.4f);
             current = (current + 1) % count;
         }
+    }
+
+    // Движение вперёд на steps клеток. Если выпало больше, чем нужно до финиша,
+    // персонаж доходит до финиша и отступает назад на разницу.
+    IEnumerator Advance(int slot, Transform tr, Animator anim, PlayerData data, int steps)
+    {
+        int last = board.TileCount - 1;
+        int dest = data.tileIndex + steps;
+
+        if (dest <= last)
+        {
+            yield return MoveTo(slot, tr, anim, data.tileIndex, dest);
+            data.tileIndex = dest;
+            yield break;
+        }
+
+        int back = dest - last;
+        int final = Mathf.Max(last - back, 0);
+
+        yield return MoveTo(slot, tr, anim, data.tileIndex, last);
+        data.tileIndex = last;
+        Show(data.name + ": too many! going back " + back);
+        yield return new WaitForSeconds(0.6f);
+        yield return MoveTo(slot, tr, anim, last, final);
+        data.tileIndex = final;
     }
 
     IEnumerator RollDice(PlayerData data, System.Action<int> result)
@@ -325,8 +371,8 @@ public class CircusGame : MonoBehaviour
         int dir = to > from ? 1 : -1;
         for (int tile = from; tile != to; tile += dir)
         {
-            Vector3 a = board.GetPlayerPosition(tile, slot);
-            Vector3 b = board.GetPlayerPosition(tile + dir, slot);
+            Vector3 a = Pos(slot, tile);
+            Vector3 b = Pos(slot, tile + dir);
             for (float t = 0f; t < 1f; t += Time.deltaTime / stepTime)
             {
                 Vector3 p = Vector3.Lerp(a, b, t);
