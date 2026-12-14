@@ -4,6 +4,8 @@ using TMPro;
 
 public class ChooseCharacterScript : MonoBehaviour
 {
+    public GameSelectMenu gameSelectMenu;
+
     public GameObject[] characters;
     int characterIndex;
 
@@ -155,29 +157,28 @@ public class ChooseCharacterScript : MonoBehaviour
     }
 
 
-    public void Play()
+  // Кнопка подтверждения: готовим игроков и открываем меню выбора игры
+public void Play()
+{
+    if (!AllPicked)
     {
-        if (!AllPicked)
-        {
-            SetLabel(StepText() + " - press the checkmark!");
-            return;
-        }
-
-        // игрок из меню + боты на остальные места
-        var all = GameSession.BuildWithBots(picked[0], playerCount, characters.Length);
-        GameSession.SetPlayers(all);
-
-        // Сохраняем весь список перед загрузкой сцены
-        GameSession.SavePlayers();
-
-        Debug.Log("Starting Circus with " + GameSession.players.Count + " players");
-
-        StartCoroutine(sceneChangerScript.Delay(
-            "play",
-            picked[0].characterIndex,
-            picked[0].name,
-            playerCount
-        ));
+        SetLabel(StepText() + " - press the checkmark!");
+        return;
     }
+
+    var all = GameSession.BuildWithBots(picked[0], playerCount, characters.Length);
+    GameSession.SetPlayers(all);
+    GameSession.SavePlayers();
+
+    gameSelectMenu.OpenGameSelect();
+}
+
+// Кнопка "Cirks" в новом меню
+public void StartCircus()
+{
+    Debug.Log("Starting Circus with " + GameSession.players.Count + " players");
+    StartCoroutine(sceneChangerScript.Delay(
+        "play", picked[0].characterIndex, picked[0].name, playerCount));
+}
 
 }
