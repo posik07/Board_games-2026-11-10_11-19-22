@@ -52,6 +52,12 @@ public class ChooseCharacterScript : MonoBehaviour
         else ShowStep();
     }
 
+    public void StartMahjong()
+{
+    Debug.Log("Starting Mahjong with " + GameSession.players.Count + " players");
+    sceneChangerScript.StartMahjong();
+}
+
     string StepText()
     {
         return "Your name & hero  (+" + (playerCount - 1) + " bots)";

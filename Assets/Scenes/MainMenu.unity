@@ -5188,9 +5188,9 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 716670243}
-        m_TargetAssemblyTypeName: GameSelectMenu, Assembly-CSharp
-        m_MethodName: LoadMahjong
+      - m_Target: {fileID: 716670241}
+        m_TargetAssemblyTypeName: ChooseCharacterScript, Assembly-CSharp
+        m_MethodName: StartMahjong
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -5889,7 +5889,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -6.1034, y: -76.531006}
+  m_AnchoredPosition: {x: -6.1033936, y: -76.531006}
   m_SizeDelta: {x: -384.94, y: -419.9797}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1145229890

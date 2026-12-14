@@ -84,4 +84,22 @@ public class SceneChangerScript : MonoBehaviour
             SceneManager.LoadScene("MainMenu", LoadSceneMode.Single);
         }
     }
+
+    public void StartMahjong()
+{
+    StartCoroutine(LoadMahjongRoutine());
+}
+
+IEnumerator LoadMahjongRoutine()
+{
+    if (isChanging) yield break;
+    isChanging = true;
+
+    GameSession.SavePlayers();
+
+    if (fadeScript != null)
+        yield return fadeScript.FadeOut(fadeDuration);
+
+    SceneManager.LoadScene("Mahjong", LoadSceneMode.Single);
+}
 }

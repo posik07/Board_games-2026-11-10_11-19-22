@@ -30,6 +30,18 @@ public class SoundEffectsScript : MonoBehaviour
     public void Click() { Play(1); }
     public void OnDice() { Play(2); }
 
+
+    public void Match()   { PlayOrFallback(3, 2); }
+public void Bonus()   { PlayOrFallback(4, 1); }
+public void Penalty() { PlayOrFallback(5, 0); }
+public void Win()     { PlayOrFallback(6, 2); }
+
+void PlayOrFallback(int index, int fallback)
+{
+    if (audioClips != null && index < audioClips.Length && audioClips[index] != null) Play(index);
+    else Play(fallback);
+}
+
     public void Play(int clipIndex)
     {
         if (effectsSource == null) return;

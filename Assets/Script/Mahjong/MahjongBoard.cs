@@ -6,18 +6,23 @@ public class MahjongBoard : MonoBehaviour
 {
     [SerializeField] private MahjongTile tilePrefab;
     [SerializeField] private float tileSize = 1.2f;
-    [SerializeField] private int faceCount = 20;      // видов костей (каждый встречается 4 раза)
+    [SerializeField] private int faceCount = 20;   // последние 4 вида: 2 золотых и 2 голубых
+    [SerializeField, Range(0f, 0.5f)] private float specialChance = 0.2f;
 
     public event Action<MahjongTile, MahjongTile> PairMatched;
-    public event Action NoPairsLeft;
 
     private readonly List<MahjongTile> tiles = new List<MahjongTile>();
     private MahjongTile selected;
+    private CursorScript cursor;
 
     public int TilesLeft => tiles.Count;
-    public bool InputEnabled { get; set; } = true;   // выключаем, когда ход бота или пауза
+    public bool InputEnabled { get; set; }   // включает и выключает MahjongGameManager
 
-    private void Start() => BuildBoard();
+    private void Awake()
+    {
+        cursor = FindFirstObjectByType<CursorScript>();
+        BuildBoard();
+    }
 
     // ---------- Построение ----------
     public void BuildBoard()
@@ -26,21 +31,21 @@ public class MahjongBoard : MonoBehaviour
         tiles.Clear();
         selected = null;
 
-        List<Vector3Int> layout = CreateLayout();
         float cell = tileSize / 2f;
-        Vector2 center = new Vector2(7f, 5f);   // центр сетки в половинках клетки
+        Vector2 center = new Vector2(7f, 5f);
 
-        foreach (var p in layout)
+        foreach (var p in CreateLayout())
         {
             var tile = Instantiate(tilePrefab, transform);
             Vector3 world = new Vector3((p.x - center.x) * cell + p.z * 0.08f,
                                         (p.y - center.y) * cell + p.z * 0.08f, 0f);
             tile.Init(p, world, p.z * 100 - p.y);
             tile.Clicked += OnTileClicked;
+            tile.HoverEnter += OnTileHoverEnter;
+            tile.HoverExit += OnTileHoverExit;
             tiles.Add(tile);
         }
 
-        // генерация делает расклад гарантированно решаемым
         while (!AssignSolvableFaces()) { }
         RefreshFree();
     }
@@ -51,14 +56,30 @@ public class MahjongBoard : MonoBehaviour
         for (int i = 0; i < 8; i++) for (int j = 0; j < 6; j++) list.Add(new Vector3Int(2 * i, 2 * j, 0));
         for (int i = 0; i < 6; i++) for (int j = 0; j < 4; j++) list.Add(new Vector3Int(2 * i + 2, 2 * j + 2, 1));
         for (int i = 0; i < 4; i++) for (int j = 0; j < 2; j++) list.Add(new Vector3Int(2 * i + 4, 2 * j + 4, 2));
-        return list;   // 48 + 24 + 8 = 80 костей = 40 пар
+        return list;   // 80 костей = 40 пар
     }
 
-    // Раздаём пары "с конца": убираем свободные кости попарно, значит, расклад всегда можно разобрать
+    // ---------- Виды костей ----------
+    private int RollFace()
+    {
+        int normal = faceCount - 4;
+        float r = UnityEngine.Random.value;
+        if (r < specialChance * 0.5f) return normal + UnityEngine.Random.Range(0, 2);       // золотая
+        if (r < specialChance)        return normal + 2 + UnityEngine.Random.Range(0, 2);   // голубая
+        return UnityEngine.Random.Range(0, normal);
+    }
+
+    private TileKind KindOf(int face)
+    {
+        int normal = faceCount - 4;
+        if (face < normal) return TileKind.Normal;
+        return face < normal + 2 ? TileKind.Bonus : TileKind.Penalty;
+    }
+
+    // Раздаём пары с конца: расклад всегда можно разобрать
     private bool AssignSolvableFaces()
     {
         var remaining = new List<MahjongTile>(tiles);
-        int pair = 0;
 
         while (remaining.Count > 0)
         {
@@ -69,17 +90,30 @@ public class MahjongBoard : MonoBehaviour
             int b;
             do { b = UnityEngine.Random.Range(0, free.Count); } while (b == a);
 
-            int face = pair % faceCount;
-            free[a].SetFace(face, faceCount);
-            free[b].SetFace(face, faceCount);
+            int face = RollFace();
+            TileKind kind = KindOf(face);
+            free[a].SetFace(face, faceCount, kind);
+            free[b].SetFace(face, faceCount, kind);
             remaining.Remove(free[a]);
             remaining.Remove(free[b]);
-            pair++;
         }
         return true;
     }
 
-    // ---------- Правила свободы кости ----------
+    // Перемешать оставшиеся кости, если ходов нет. false = перемешать не удалось (тупик)
+    public bool ReshuffleRemaining()
+    {
+        if (selected != null) { selected.SetSelected(false); selected = null; }
+
+        for (int i = 0; i < 200; i++)
+        {
+            if (AssignSolvableFaces()) { RefreshFree(); return true; }
+        }
+        RefreshFree();
+        return false;
+    }
+
+    // ---------- Свободна ли кость ----------
     private bool IsFreeAmong(MahjongTile t, List<MahjongTile> others)
     {
         bool leftBlocked = false, rightBlocked = false;
@@ -91,7 +125,7 @@ public class MahjongBoard : MonoBehaviour
             Vector3Int q = o.GridPos;
             int dx = q.x - p.x, dy = q.y - p.y;
 
-            if (q.z == p.z + 1 && Mathf.Abs(dx) < 2 && Mathf.Abs(dy) < 2) return false;  // сверху
+            if (q.z == p.z + 1 && Mathf.Abs(dx) < 2 && Mathf.Abs(dy) < 2) return false;
             if (q.z == p.z && Mathf.Abs(dy) < 2)
             {
                 if (dx == -2) leftBlocked = true;
@@ -106,15 +140,35 @@ public class MahjongBoard : MonoBehaviour
         foreach (var t in tiles) t.SetFree(IsFreeAmong(t, tiles));
     }
 
+    // ---------- Курсор ----------
+    private void OnTileHoverEnter(MahjongTile t)
+    {
+        if (cursor == null || !InputEnabled) return;
+        if (t.IsFree) cursor.OnPropCursor(); else cursor.AttentionCursor();
+    }
+
+    private void OnTileHoverExit(MahjongTile t)
+    {
+        if (cursor != null) cursor.DefaultCursor();
+    }
+
     // ---------- Ввод и совпадения ----------
     private void OnTileClicked(MahjongTile tile)
     {
-        if (!InputEnabled || !tile.IsFree) return;
+        if (!InputEnabled) return;
+        if (!tile.IsFree)
+        {
+            if (cursor != null) cursor.AttentionCursor();
+            return;
+        }
         SelectOrMatch(tile);
     }
 
-    public void SelectOrMatch(MahjongTile tile)   // публичный, чтобы мог пользоваться бот
+    // Публичный, чтобы им пользовались и боты
+    public void SelectOrMatch(MahjongTile tile)
     {
+        if (SoundEffectsScript.Instance != null) SoundEffectsScript.Instance.Click();
+
         if (selected == null)
         {
             selected = tile;
@@ -147,15 +201,13 @@ public class MahjongBoard : MonoBehaviour
     {
         tiles.Remove(a);
         tiles.Remove(b);
-        PairMatched?.Invoke(a, b);   // подписчик может проиграть эффекты до уничтожения
+        PairMatched?.Invoke(a, b);
         Destroy(a.gameObject);
         Destroy(b.gameObject);
         RefreshFree();
-
-        if (tiles.Count == 0) NoPairsLeft?.Invoke();
+        if (cursor != null) cursor.DefaultCursor();
     }
 
-    // Для бота и подсказки: ищем любую доступную пару
     public bool TryFindPair(out MahjongTile a, out MahjongTile b)
     {
         for (int i = 0; i < tiles.Count; i++)
