@@ -253,12 +253,15 @@ public class MahjongGameManager : MonoBehaviour
         messageText.fontStyle = FontStyles.Bold;
         Stretch(messageText.rectTransform);
 
-        // кнопка паузы (справа сверху); PauseMenu найдёт её по имени "Pause"
-        Button pause = MakeButton(hud, "Pause", "PAUSE", 40);
-        RectTransform pr = (RectTransform)pause.transform;
-        pr.anchorMin = pr.anchorMax = pr.pivot = new Vector2(1f, 1f);
-        pr.anchoredPosition = new Vector2(-30f, -30f);
-        pr.sizeDelta = new Vector2(220f, 80f);
+        // кнопка паузы: если в сцене уже есть твоя кнопка "Pause", своей не создаём
+        if (GameObject.Find("Pause") == null)
+        {
+            Button pause = MakeButton(hud, "Pause", "PAUSE", 40);
+            RectTransform pr = (RectTransform)pause.transform;
+            pr.anchorMin = pr.anchorMax = pr.pivot = new Vector2(1f, 1f);
+            pr.anchoredPosition = new Vector2(-30f, -30f);
+            pr.sizeDelta = new Vector2(220f, 80f);
+        }
     }
 
     private void RefreshHUD()
