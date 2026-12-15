@@ -60,9 +60,13 @@ public class PauseMenu : MonoBehaviour
         root.SetActive(false);
     }
 
-    void ShowLeaderboard()
+        void ShowLeaderboard()
     {
-        LeaderboardUI.BuildRows(leaderRows, LeaderboardData.Load(), 5, font);
+        string game = SceneManager.GetActiveScene().name == "Mahjong"
+            ? LeaderboardData.Mahjong
+            : LeaderboardData.Circus;
+
+        LeaderboardUI.BuildRows(leaderRows, LeaderboardData.Load(game), 5, font);
         ShowCard(leaderCard);
     }
 

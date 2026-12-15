@@ -201,7 +201,7 @@ public class MahjongGameManager : MonoBehaviour
         RefreshHUD();
         ShowMessage(reason);
         ShowResult(winner, reason);
-        // Сохранение результатов в отдельный лидерборд Mahjong добавим в пункте 3
+        LeaderboardData.SaveGame(players, winner, elapsed, LeaderboardData.Mahjong);
     }
 
     private void PlayAgain()

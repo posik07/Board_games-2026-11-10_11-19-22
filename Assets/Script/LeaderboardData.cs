@@ -23,22 +23,26 @@ public class ScoreList
 
 public static class LeaderboardData
 {
-    const string Key = "Circus_Leaderboard";
+    public const string Circus = "Circus";
+    public const string Mahjong = "Mahjong";
     public const int MaxEntries = 10;
 
-    public static List<ScoreEntry> Load()
+    static string KeyFor(string game) => game + "_Leaderboard";
+
+    public static List<ScoreEntry> Load(string game = Circus)
     {
-        if (!PlayerPrefs.HasKey(Key)) return new List<ScoreEntry>();
+        string key = KeyFor(game);
+        if (!PlayerPrefs.HasKey(key)) return new List<ScoreEntry>();
         try
         {
-            ScoreList list = JsonUtility.FromJson<ScoreList>(PlayerPrefs.GetString(Key));
+            ScoreList list = JsonUtility.FromJson<ScoreList>(PlayerPrefs.GetString(key));
             if (list != null && list.entries != null) return list.entries;
         }
         catch (Exception e) { Debug.LogWarning("Leaderboard: " + e.Message); }
         return new List<ScoreEntry>();
     }
 
-    // Очки: за продвижение + хорошие клетки - плохие клетки + бонус победителю (быстрее = больше)
+    // Очки Circus: за продвижение + хорошие клетки - плохие клетки + бонус победителю (быстрее = больше)
     public static int CalcScore(PlayerData p, bool won, float time)
     {
         int s = p.tileIndex * 10 + p.goodHits * 25 - p.badHits * 20;
@@ -46,15 +50,17 @@ public static class LeaderboardData
         return Mathf.Max(0, s);
     }
 
-    // Вызывается в конце партии: записывает результаты ВСЕХ игроков
-    public static void SaveGame(List<PlayerData> players, PlayerData winner, float time)
+    // Вызывается в конце партии: записывает результаты ВСЕХ игроков.
+    // Для Mahjong очки уже посчитаны в игре (p.score), для Circus считаются здесь.
+    public static void SaveGame(List<PlayerData> players, PlayerData winner, float time, string game = Circus)
     {
-        List<ScoreEntry> all = Load();
+        List<ScoreEntry> all = Load(game);
 
         foreach (PlayerData p in players)
         {
             bool won = (p == winner);
-            p.score = CalcScore(p, won, time);
+            if (game == Circus) p.score = CalcScore(p, won, time);
+
             all.Add(new ScoreEntry
             {
                 name = p.name,
@@ -74,14 +80,14 @@ public static class LeaderboardData
         if (all.Count > MaxEntries) all.RemoveRange(MaxEntries, all.Count - MaxEntries);
 
         ScoreList wrap = new ScoreList { entries = all };
-        PlayerPrefs.SetString(Key, JsonUtility.ToJson(wrap));
+        PlayerPrefs.SetString(KeyFor(game), JsonUtility.ToJson(wrap));
         PlayerPrefs.Save();
-        Debug.Log("Leaderboard: saved, total entries = " + all.Count);
+        Debug.Log("Leaderboard (" + game + "): saved, total entries = " + all.Count);
     }
 
-    public static void Clear()
+    public static void Clear(string game = Circus)
     {
-        PlayerPrefs.DeleteKey(Key);
+        PlayerPrefs.DeleteKey(KeyFor(game));
         PlayerPrefs.Save();
     }
 
