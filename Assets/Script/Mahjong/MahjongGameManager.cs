@@ -15,16 +15,25 @@ public class MahjongGameManager : MonoBehaviour
     [SerializeField] private TMP_FontAsset font;          // необязательно
 
     [Header("Rules")]
-    [SerializeField] private int trackLength = 12;        // шагов до победы
+    [SerializeField] private int pairPoints = 10;
+    [SerializeField] private int bonusPoints = 30;
+    [SerializeField] private int penaltyPoints = 15;        // шагов до победы
     [SerializeField] private float botThinkTime = 1.0f;
     [SerializeField] private float turnDelay = 0.8f;
+    [SerializeField] private float hintCooldown = 60f;
+    
 
     private List<PlayerData> players;
     private int[] skipTurns;
+    private int[] pairsCollected;
     private int current;
     private bool humanTurnActive;
     private bool gameOver;
     private float elapsed;
+    private Button hintButton;
+    private TMP_Text hintTimerText;
+    private string hintReadyLabel = "";
+    private float hintRemaining;   // секунды до следующей подсказки
 
     private Transform hud;
     private TMP_Text[] rows;
@@ -42,6 +51,7 @@ public class MahjongGameManager : MonoBehaviour
         players = GameSession.players;
         foreach (var p in players) { p.tileIndex = 0; p.score = 0; p.goodHits = 0; p.badHits = 0; }
         skipTurns = new int[players.Count];
+        pairsCollected = new int[players.Count];
 
         BuildHUD();   // здесь же создаётся кнопка "Pause", которую найдёт PauseMenu
     }
@@ -50,13 +60,18 @@ public class MahjongGameManager : MonoBehaviour
     {
         if (pauseMenu == null) pauseMenu = FindFirstObjectByType<PauseMenu>();
         board.PairMatched += OnPairMatched;
+        SetupHintButton();
         current = 0;
         StartTurn();
     }
 
-    private void Update()
+        private void Update()
     {
         if (!gameOver) elapsed += Time.deltaTime;
+
+        // на паузе Time.timeScale = 0, поэтому таймер подсказки тоже стоит
+        if (hintRemaining > 0f) hintRemaining -= Time.deltaTime;
+        UpdateHintButton();
 
         bool paused = pauseMenu != null && pauseMenu.IsPaused;
         board.InputEnabled = humanTurnActive && !paused && !gameOver;
@@ -103,42 +118,41 @@ public class MahjongGameManager : MonoBehaviour
         board.SelectOrMatch(b);
     }
 
-    private void OnPairMatched(MahjongTile a, MahjongTile b)
+        private void OnPairMatched(MahjongTile a, MahjongTile b)
     {
         humanTurnActive = false;
         PlayerData p = players[current];
         bool extraTurn = false;
+        pairsCollected[current]++;
 
         switch (a.Kind)
         {
             case TileKind.Bonus:
-                p.tileIndex += 1 + MahjongTile.BonusSteps;
+                p.score += bonusPoints;
                 p.goodHits++;
                 extraTurn = true;
-                ShowMessage(p.name + ": BONUS! +" + MahjongTile.BonusSteps + " steps and one more turn");
+                ShowMessage(p.name + ": BONUS! +" + bonusPoints + " points and one more turn");
                 Sfx(s => s.Bonus());
                 break;
 
             case TileKind.Penalty:
-                p.tileIndex = Mathf.Max(0, p.tileIndex - MahjongTile.PenaltySteps);
+                p.score = Mathf.Max(0, p.score - penaltyPoints);
                 p.badHits++;
                 skipTurns[current]++;
-                ShowMessage(p.name + ": ICE! -" + MahjongTile.PenaltySteps + " steps and skips next turn");
+                ShowMessage(p.name + ": ICE! -" + penaltyPoints + " points and skips next turn");
                 Sfx(s => s.Penalty());
                 break;
 
             default:
-                p.tileIndex += 1;
-                ShowMessage(p.name + " matched a pair (+1 step)");
+                p.score += pairPoints;
+                ShowMessage(p.name + " matched a pair (+" + pairPoints + ")");
                 Sfx(s => s.Match());
                 break;
         }
 
-        p.tileIndex = Mathf.Min(p.tileIndex, trackLength);
         RefreshHUD();
 
-        if (p.tileIndex >= trackLength) { EndGame(p); return; }
-        if (board.TilesLeft == 0) { EndGame(Leader()); return; }
+        if (board.TilesLeft == 0) { EndGame("All tiles collected!"); return; }
 
         StartCoroutine(NextTurnAfter(extraTurn));
     }
@@ -146,51 +160,47 @@ public class MahjongGameManager : MonoBehaviour
     private IEnumerator NextTurnAfter(bool extraTurn)
     {
         yield return new WaitForSeconds(turnDelay);
+        while (board.IsBusy) yield return null;
         if (gameOver) yield break;
 
-        // ходов нет: перемешиваем; если и это не помогло, партия окончена
+        // среди свободных костей пар нет: игра окончена, кости на столе не трогаем
         if (!board.TryFindPair(out _, out _))
         {
-            ShowMessage("No moves left - shuffling tiles!");
-            if (!board.ReshuffleRemaining() || !board.TryFindPair(out _, out _))
-            {
-                EndGame(Leader());
-                yield break;
-            }
-            yield return new WaitForSeconds(0.6f);
+            EndGame("No more pairs left!");
+            yield break;
         }
 
         if (!extraTurn) current = (current + 1) % players.Count;
         StartTurn();
     }
 
+    // Больше очков = лидер; при равенстве больше собранных пар
     private PlayerData Leader()
     {
-        PlayerData best = players[0];
-        foreach (var p in players)
-            if (p.tileIndex > best.tileIndex) best = p;
-        return best;
+        int best = 0;
+        for (int i = 1; i < players.Count; i++)
+        {
+            if (players[i].score > players[best].score ||
+                (players[i].score == players[best].score && pairsCollected[i] > pairsCollected[best]))
+                best = i;
+        }
+        return players[best];
     }
 
     // ---------------------------------------------------------- Конец игры
-    private void EndGame(PlayerData winner)
+        private void EndGame(string reason)
     {
         gameOver = true;
         humanTurnActive = false;
 
-        foreach (var p in players)
-        {
-            p.score = Mathf.Max(0, p.tileIndex * 10 + p.goodHits * 25 - p.badHits * 20);
-            if (p == winner) p.score += 200;
-        }
-
+        PlayerData winner = Leader();
         GameSession.winnerName = winner.name;
         GameSession.playTime = elapsed;
 
         Sfx(s => s.Win());
         RefreshHUD();
-        ShowMessage("Game over!");
-        ShowResult(winner);
+        ShowMessage(reason);
+        ShowResult(winner, reason);
         // Сохранение результатов в отдельный лидерборд Mahjong добавим в пункте 3
     }
 
@@ -273,7 +283,7 @@ public class MahjongGameManager : MonoBehaviour
             string marker = isCurrent ? "> " : "   ";
             string you = p.isHuman ? " (you)" : "";
             string skip = skipTurns[i] > 0 ? "  [skip]" : "";
-            rows[i].text = marker + p.name + you + "   " + p.tileIndex + "/" + trackLength + skip;
+            rows[i].text = marker + p.name + you + "   " + p.score + " P" + skip;
             rows[i].color = isCurrent ? Gold : Color.white;
         }
     }
@@ -283,7 +293,7 @@ public class MahjongGameManager : MonoBehaviour
         if (messageText != null) messageText.text = text;
     }
 
-    private void ShowResult(PlayerData winner)
+    private void ShowResult(PlayerData winner, string reason)
     {
         RectTransform dim = NewRect("ResultDim", hud);
         Stretch(dim);
@@ -303,14 +313,14 @@ public class MahjongGameManager : MonoBehaviour
         card.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
         AddLabel(card, "WINNER: " + winner.name, 60, 90, true);
-        AddLabel(card, "Time " + LeaderboardData.FormatTime(elapsed), 34, 50, false);
+        AddLabel(card, reason + "   Time " + LeaderboardData.FormatTime(elapsed), 34, 50, false);
 
         var sorted = new List<PlayerData>(players);
         sorted.Sort((x, y) => y.score.CompareTo(x.score));
         for (int i = 0; i < sorted.Count; i++)
         {
             PlayerData p = sorted[i];
-            AddLabel(card, (i + 1) + ".  " + p.name + "   " + p.score + " P   (" + p.tileIndex + "/" + trackLength + ")", 36, 56, false);
+            AddLabel(card, (i + 1) + ".  " + p.name + "   " + p.score + " P", 36, 56, false);
         }
 
         Button again = MakeButton(card, "Btn_PlayAgain", "PLAY AGAIN", 44);
@@ -368,5 +378,67 @@ public class MahjongGameManager : MonoBehaviour
     private static void Sfx(UnityAction<SoundEffectsScript> play)
     {
         if (SoundEffectsScript.Instance != null) play(SoundEffectsScript.Instance);
+    }
+
+        // ---------------------------------------------------------- Подсказка
+    private void SetupHintButton()
+    {
+        GameObject obj = GameObject.Find("Hint");
+        if (obj != null) hintButton = obj.GetComponent<Button>();
+
+        // запасной вариант, если своей кнопки "Hint" в сцене нет
+        if (hintButton == null)
+        {
+            hintButton = MakeButton(hud, "Hint", "HINT", 40);
+            RectTransform r = (RectTransform)hintButton.transform;
+            r.anchorMin = r.anchorMax = r.pivot = new Vector2(1f, 1f);
+            r.anchoredPosition = new Vector2(-30f, -130f);
+            r.sizeDelta = new Vector2(220f, 80f);
+        }
+
+        hintTimerText = hintButton.GetComponentInChildren<TMP_Text>(true);
+        if (hintTimerText == null)
+        {
+            hintTimerText = LeaderboardUI.MakeText(hintButton.transform, "", 48,
+                TextAlignmentOptions.Center, Color.white, font);
+            hintTimerText.fontStyle = FontStyles.Bold;
+            Stretch(hintTimerText.rectTransform);
+        }
+        hintReadyLabel = hintTimerText.text;   // что показывать, когда подсказка готова
+
+        hintButton.onClick.AddListener(UseHint);
+    }
+
+    private bool CanUseHint()
+    {
+        bool paused = pauseMenu != null && pauseMenu.IsPaused;
+        return humanTurnActive && !gameOver && !paused && hintRemaining <= 0f && !board.IsBusy;
+    }
+
+    private void UseHint()
+    {
+        if (!CanUseHint()) return;
+
+        if (!board.ShowHint())
+        {
+            ShowMessage("No pairs to show");
+            return;
+        }
+
+        hintRemaining = hintCooldown;
+        Sfx(s => s.Click());
+        ShowMessage("Hint: look at the glowing tiles!");
+    }
+
+    private void UpdateHintButton()
+    {
+        if (hintButton == null) return;
+
+        hintButton.interactable = CanUseHint();
+
+        if (hintTimerText != null)
+            hintTimerText.text = hintRemaining > 0f
+                ? LeaderboardData.FormatTime(hintRemaining)   // например 00:42
+                : hintReadyLabel;
     }
 }

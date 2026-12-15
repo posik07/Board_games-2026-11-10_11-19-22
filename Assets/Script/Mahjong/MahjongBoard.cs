@@ -1,3 +1,4 @@
+using UnityEngine.EventSystems;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -22,6 +23,9 @@ public class MahjongBoard : MonoBehaviour
     private MahjongTile selected;
     private CursorScript cursor;
     private bool busy;   // идёт анимация
+    private Camera cam;
+    private MahjongTile hoveredTile;
+    private MahjongTile hintA, hintB;
 
     public int TilesLeft => tiles.Count;
     public bool InputEnabled { get; set; }
@@ -30,6 +34,7 @@ public class MahjongBoard : MonoBehaviour
     private void Awake()
     {
         cursor = FindFirstObjectByType<CursorScript>();
+        cam = Camera.main;
 
         // чтобы видов костей не оказалось больше, чем спрайтов
         if (faceSprites != null && faceSprites.Length >= 8)
@@ -145,6 +150,7 @@ public class MahjongBoard : MonoBehaviour
 
     public bool ReshuffleRemaining()
     {
+        ClearHint();
         if (selected != null) { selected.SetSelected(false); selected = null; }
 
         for (int i = 0; i < 200; i++)
@@ -180,6 +186,53 @@ public class MahjongBoard : MonoBehaviour
     public void RefreshFree()
     {
         foreach (var t in tiles) t.SetFree(IsFreeAmong(t, tiles));
+    }
+
+
+        // ---------- Наведение и клик ----------
+    private void Update()
+    {
+        bool canPoint = InputEnabled && !busy && !IsPointerOverUI();
+        MahjongTile under = canPoint ? TileUnderMouse() : null;
+
+        if (under != hoveredTile)
+        {
+            if (hoveredTile != null) hoveredTile.SetHovered(false);
+            hoveredTile = under;
+            if (hoveredTile != null) hoveredTile.SetHovered(true);
+
+            if (cursor != null)
+            {
+                if (hoveredTile == null) cursor.DefaultCursor();
+                else if (hoveredTile.IsFree) cursor.OnPropCursor();
+                else cursor.AttentionCursor();
+            }
+        }
+
+        if (under != null && Input.GetMouseButtonDown(0))
+            OnTileClicked(under);
+    }
+
+    // Из всех костей под мышью берём самую верхнюю
+    private MahjongTile TileUnderMouse()
+    {
+        if (cam == null) cam = Camera.main;
+        if (cam == null) return null;
+
+        Vector2 p = cam.ScreenToWorldPoint(Input.mousePosition);
+        MahjongTile best = null;
+
+        foreach (var t in tiles)
+        {
+            if (!t.Contains(p)) continue;
+            if (best == null || t.GridPos.z > best.GridPos.z) best = t;
+        }
+        return best;
+    }
+
+    private bool IsPointerOverUI()
+    {
+        return EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
     }
 
     // ---------- Курсор ----------
@@ -238,6 +291,7 @@ public class MahjongBoard : MonoBehaviour
     private IEnumerator MismatchRoutine(MahjongTile first, MahjongTile second)
     {
         busy = true;
+        ClearHint();
         second.SetSelected(true);
 
         Coroutine c1 = StartCoroutine(first.PlayMismatch());
@@ -249,11 +303,14 @@ public class MahjongBoard : MonoBehaviour
         second.SetSelected(false);
         yield return new WaitForSeconds(0.15f);
         busy = false;
+        
+        
     }
 
     private IEnumerator MatchRoutine(MahjongTile a, MahjongTile b)
     {
         busy = true;
+        ClearHint();
         tiles.Remove(a);
         tiles.Remove(b);
 
@@ -283,6 +340,27 @@ public class MahjongBoard : MonoBehaviour
         Destroy(b.gameObject);
         if (cursor != null) cursor.DefaultCursor();
         busy = false;
+    }
+
+        // Подсвечивает две кости, из которых можно составить пару
+    public bool ShowHint()
+    {
+        ClearHint();
+        if (busy) return false;
+        if (!TryFindPair(out MahjongTile a, out MahjongTile b)) return false;
+
+        hintA = a;
+        hintB = b;
+        a.SetHint(true);
+        b.SetHint(true);
+        return true;
+    }
+
+    public void ClearHint()
+    {
+        if (hintA != null) hintA.SetHint(false);
+        if (hintB != null) hintB.SetHint(false);
+        hintA = hintB = null;
     }
 
     public bool TryFindPair(out MahjongTile a, out MahjongTile b)

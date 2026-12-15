@@ -38,6 +38,8 @@ public class MahjongTile : MonoBehaviour
     private float alphaMul = 1f;
 
     private bool hovered;
+    private bool hintActive;
+    private readonly Color hintColor = new Color(0.55f, 1f, 0.55f);
     private bool animating;
     private bool useSprite;
 
@@ -124,7 +126,7 @@ public class MahjongTile : MonoBehaviour
                 break;
         }
 
-        glow.enabled = kind != TileKind.Normal;
+        glow.enabled = hintActive || kind != TileKind.Normal;
         label.color = Color.black;
         label.gameObject.SetActive(!useSprite || kind != TileKind.Normal);
         ApplySorting(0);
@@ -132,6 +134,11 @@ public class MahjongTile : MonoBehaviour
     }
 
     public void SetFree(bool free) { IsFree = free; Refresh(); }
+        public void SetHint(bool on)
+    {
+        hintActive = on;
+        glow.enabled = on || Kind != TileKind.Normal;
+    }
 
     public void SetSelected(bool selected)
     {
@@ -166,16 +173,21 @@ public class MahjongTile : MonoBehaviour
     // ---------- Плавное поднятие, тень и свечение ----------
     private void Update()
     {
-        if (glow.enabled)
+                if (glow.enabled)
         {
-            float pulse = 0.4f + 0.25f * Mathf.Sin(Time.time * 3f + GridPos.x * 0.5f);
-            float a = pulse * alphaMul * (IsFree ? 1f : 0.45f);
-            glow.color = new Color(glowColor.r, glowColor.g, glowColor.b, a);
+            Color gc = hintActive ? hintColor : glowColor;
+            float pulse = hintActive
+                ? 0.7f + 0.3f * Mathf.Sin(Time.time * 6f)
+                : 0.4f + 0.25f * Mathf.Sin(Time.time * 3f + GridPos.x * 0.5f);
+            float a = pulse * alphaMul * ((IsFree || hintActive) ? 1f : 0.45f);
+            glow.color = new Color(gc.r, gc.g, gc.b, a);
         }
 
         if (animating) return;
 
-        float lift = IsSelected ? 0.22f : (hovered && IsFree ? 0.08f : 0f);
+        float lift = IsSelected ? 0.22f
+                   : hintActive ? 0.12f + 0.05f * Mathf.Sin(Time.time * 6f)
+                   : (hovered && IsFree ? 0.08f : 0f);
         float scale = IsSelected ? 1.08f : (hovered && IsFree ? 1.03f : 1f);
         float k = 1f - Mathf.Exp(-12f * Time.deltaTime);
 
@@ -281,7 +293,12 @@ public class MahjongTile : MonoBehaviour
         }
     }
 
-    private void OnMouseDown() => Clicked?.Invoke(this);
-    private void OnMouseEnter() { hovered = true; HoverEnter?.Invoke(this); }
-    private void OnMouseExit() { hovered = false; HoverExit?.Invoke(this); }
+       public void SetHovered(bool value) { hovered = value; }
+
+    // Попадает ли точка в кость (считаем по исходной позиции, чтобы подъём не сбивал наведение)
+    public bool Contains(Vector2 p)
+    {
+        return Mathf.Abs(p.x - basePosition.x) <= width * 0.5f &&
+               Mathf.Abs(p.y - basePosition.y) <= height * 0.5f;
+    }
 }
