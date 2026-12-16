@@ -616,7 +616,7 @@ Camera:
   far clip plane: 1000
   field of view: 60
   orthographic: 1
-  orthographic size: 6
+  orthographic size: 7
   m_Depth: -1
   m_CullingMask:
     serializedVersion: 2
@@ -1074,8 +1074,8 @@ Transform:
   m_GameObject: {fileID: 1265670417}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.0232, y: 0.9607, z: 0}
-  m_LocalScale: {x: 3.9793913, y: 3.3748894, z: 1}
+  m_LocalPosition: {x: 0.0263, y: 1.1587, z: 0}
+  m_LocalScale: {x: 4.6220455, y: 3.9525404, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -1093,6 +1093,7 @@ GameObject:
   - component: {fileID: 1367539167}
   - component: {fileID: 1367539169}
   - component: {fileID: 1367539168}
+  - component: {fileID: 1367539170}
   m_Layer: 0
   m_Name: ScriptHolder
   m_TagString: Untagged
@@ -1210,12 +1211,47 @@ MonoBehaviour:
   board: {fileID: 1367539165}
   pauseMenu: {fileID: 1367539168}
   font: {fileID: 0}
+  track: {fileID: 1367539170}
   pairPoints: 10
   bonusPoints: 30
   penaltyPoints: 15
   botThinkTime: 1
   turnDelay: 0.8
   hintCooldown: 60
+--- !u!114 &1367539170
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1367539164}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f9df635b2ba57948ac422964eb6b917, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  characterPrefabs:
+  - {fileID: 1412924108679570005, guid: d3204a6600e9ccc44a548a4a5e885e13, type: 3}
+  - {fileID: 1757048560425984482, guid: 161e22dd35266be4a920d33fc184aa6e, type: 3}
+  - {fileID: 8894346396811646382, guid: 9244fe8ee85593c49b7f4bda505114e6, type: 3}
+  - {fileID: 4162985248101958748, guid: d454e9ba5f6a8754899369aa06c9b19c, type: 3}
+  - {fileID: 7022871979974506738, guid: e3ab5805f0626c8468afdbcc834bf2bc, type: 3}
+  - {fileID: 1665774314086289405, guid: 876d89a97fc006d4d9b4dab2a05dff9f, type: 3}
+  - {fileID: 7512096341395350836, guid: f4c601f97ff76964287cb7b587786330, type: 3}
+  characterScale: 1.5
+  prefabsFaceRight: 1
+  autoWidth: 1
+  trackWidth: 14
+  bottomMargin: 1.1
+  laneSpacing: 0.2
+  maxScore: 200
+  walkSpeed: 3.5
+  hopHeight: 0.9
+  labelHeight: 1.5
+  idleParam: Idle
+  walkParam: walk
+  jumpParam: 
+  hurtParam: hurt
 --- !u!1 &2072096622
 GameObject:
   m_ObjectHideFlags: 0

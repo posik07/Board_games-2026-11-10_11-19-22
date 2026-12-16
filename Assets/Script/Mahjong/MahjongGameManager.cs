@@ -13,6 +13,7 @@ public class MahjongGameManager : MonoBehaviour
     [SerializeField] private MahjongBoard board;
     [SerializeField] private PauseMenu pauseMenu;
     [SerializeField] private TMP_FontAsset font;          // необязательно
+    [SerializeField] private MahjongTrack track;
 
     [Header("Rules")]
     [SerializeField] private int pairPoints = 10;
@@ -54,6 +55,7 @@ public class MahjongGameManager : MonoBehaviour
         pairsCollected = new int[players.Count];
 
         BuildHUD();   // здесь же создаётся кнопка "Pause", которую найдёт PauseMenu
+        if (track != null) track.Setup(players);
     }
 
     private void Start()
@@ -82,6 +84,7 @@ public class MahjongGameManager : MonoBehaviour
     {
         if (gameOver) return;
         RefreshHUD();
+        if (track != null) track.SetActivePlayer(current);
 
         PlayerData p = players[current];
 
@@ -151,6 +154,7 @@ public class MahjongGameManager : MonoBehaviour
         }
 
         RefreshHUD();
+        if (track != null) track.OnScoreChanged(current, p.score, a.Kind);
 
         if (board.TilesLeft == 0) { EndGame("All tiles collected!"); return; }
 
@@ -194,6 +198,11 @@ public class MahjongGameManager : MonoBehaviour
         humanTurnActive = false;
 
         PlayerData winner = Leader();
+        if (track != null)
+        {
+            track.SetActivePlayer(-1);
+            track.Celebrate(players.IndexOf(winner));
+        }
         GameSession.winnerName = winner.name;
         GameSession.playTime = elapsed;
 
@@ -254,13 +263,15 @@ public class MahjongGameManager : MonoBehaviour
             rows[i].gameObject.AddComponent<LayoutElement>().preferredHeight = 48;
         }
 
-        // сообщения (внизу по центру)
+                // сообщения (сверху по центру)
         RectTransform msg = NewRect("Message", hud);
-        msg.anchorMin = msg.anchorMax = msg.pivot = new Vector2(0.5f, 0f);
-        msg.anchoredPosition = new Vector2(0f, 40f);
-        msg.sizeDelta = new Vector2(1400f, 80f);
-        messageText = LeaderboardUI.MakeText(msg, "", 46, TextAlignmentOptions.Center, Color.white, font);
+        msg.anchorMin = msg.anchorMax = msg.pivot = new Vector2(0.5f, 1f);
+        msg.anchoredPosition = new Vector2(0f, -30f);
+        msg.sizeDelta = new Vector2(800f, 120f);
+        messageText = LeaderboardUI.MakeText(msg, "", 40, TextAlignmentOptions.Center, Color.white, font);
         messageText.fontStyle = FontStyles.Bold;
+        messageText.outlineWidth = 0.25f;                  // чёрная обводка, чтобы читалось на красном фоне
+        messageText.outlineColor = new Color32(0, 0, 0, 255);
         Stretch(messageText.rectTransform);
 
         // кнопка паузы: если в сцене уже есть твоя кнопка "Pause", своей не создаём
