@@ -4,7 +4,7 @@ Daudzspēlētāju 2.5D galda spēļu kolekcija, kas izstrādāta Unity vidē ar 
 Projektā ir divas galda spēles:
 
 - **Circus**: spēlētāji met kauliņu, pārvietojas pa cirka laukuma malu, uzkāpj uz “labajiem” un “kaitējošajiem” lauciņiem un cenšas pirmie nonākt finišā.
-- **Mahjong**: spēlētāji pēc kārtas veido pāri no brīvajiem Mahjong kauliņiem un krāj punktus. Uzvar tas, kuram beigās ir visvairāk punktu.
+- **Mahjong**: spēlētāji pēc kārtas veido pārus no brīvajiem Mahjong kauliņiem un krāj punktus, bet viņu tēli pārvietojas pa celiņu zem galda. Uzvar tas, kuram beigās ir visvairāk punktu.
 
 - **Unity versija:** 6000.0.49f1 (Unity 6)
 - **Valoda:** C#
@@ -30,7 +30,7 @@ Projektā ir divas galda spēles:
 
 Spēles sākumā galvenajā izvēlnē spēlētājs izvēlas spēlētāju skaitu (no 2 līdz 6), savu varoni un ievada vārdu.
 Pārējās vietas aizņem **boti**, kuriem tiek piešķirti brīvi tēli. Pēc pogas **Play** nospiešanas atveras
-**spēles izvēles izvēlne**, kurā var izvēlēties ainu **Circus** vai **Mahjong**. Abās spēlēs piedalās tie paši spēlētāji.
+**spēles izvēles izvēlne**, kurā var izvēlēties ainu **Circus** vai **Mahjong**. Abās spēlēs piedalās tie paši spēlētāji un tie paši tēli.
 
 ### Circus
 
@@ -57,20 +57,24 @@ Kauliņš ir **brīvs**, ja:
 
 Kauliņu izvietojums katru spēli tiek ģenerēts tā, lai to vienmēr varētu pilnībā izspēlēt.
 
-Īpašie kauliņi:
+Īpašie kauliņi, kas **paātrina** vai **kavē** spēles progresu:
 
 | Kauliņš | Izskats | Efekts |
 |---|---|---|
-| Parastais | parasts attēls | +10 punkti |
-| Bonusa | zelta mirdzums, `+30` | +30 punkti un **papildu gājiens** |
-| Soda | zils mirdzums, `-15` | −15 punkti un **nākamā gājiena izlaišana** |
+| Parastais | parasts attēls | +10 punkti, tēls veic soli uz priekšu |
+| Bonusa | zelta mirdzums, `+30` | +30 punkti, **papildu gājiens**, tēls ātri lec uz priekšu |
+| Soda | zils mirdzums, `-15` | −15 punkti, **nākamā gājiena izlaišana**, tēls atkāpjas atpakaļ |
+
+**Tēlu celiņš.** Zem galda laukuma ir celiņš, uz kura stāv visu spēlētāju tēli. Jo vairāk punktu spēlētājam, jo tālāk viņa tēls atrodas uz celiņa
+(celiņa beigas atbilst 200 punktiem, vērtība maināma Unity redaktorā). Tēli kustas ar animācijām: soļo, uz bonusa kauliņa lec pa loku,
+uz soda kauliņa nodreb un atkāpjas atpakaļ. Aktīvais spēlētājs ir nedaudz palielināts, un viņa vārds ir izcelts zeltā.
 
 Spēle beidzas, kad:
 
 - visi kauliņi ir savākti, **vai**
 - starp brīvajiem kauliņiem vairs nav neviena pāra (kauliņi uz galda netiek mainīti).
 
-Uzvar spēlētājs ar visvairāk punktiem. Punktu vienādības gadījumā uzvar tas, kurš savācis vairāk pāru.
+Uzvar spēlētājs ar visvairāk punktu. Punktu vienādības gadījumā uzvar tas, kurš savācis vairāk pāru. Uzvarētāja tēls beigās svin ar lēcieniem.
 
 ---
 
@@ -92,7 +96,8 @@ Savā gājienā uzklikšķini uz **kauliņa** (vai nospied pogu **THROW DICE**).
 2. Ja kauliņi sakrīt, tie pietuvojas viens otram, savienojas un pazūd. Ja nesakrīt, tie nodreb un nolaižas atpakaļ.
 3. Ja nezini, kuru pāri var savienot, nospied **padoma pogu**. Spēle iezīmēs divus kauliņus, kurus var savienot.
    Padomu var izmantot tikai savā gājienā, un pēc katras izmantošanas tā ir nepieejama **1 minūti** (uz pogas redzams atpakaļskaitīšanas taimeris).
-4. Botu gājieni notiek automātiski ar nelielu aizkavi.
+4. Ziņojumi par notikumiem (kam ir gājiens, kas notika) tiek rādīti ekrāna augšdaļā.
+5. Botu gājieni notiek automātiski ar nelielu aizkavi.
 
 ### Kopējā vadība
 
@@ -111,12 +116,12 @@ Savā gājienā uzklikšķini uz **kauliņa** (vai nospied pogu **THROW DICE**).
 ### Kopīgā
 
 - **Galvenā izvēlne** ar vizuālo noformējumu, animētiem fona objektiem (mākoņi u.c.), pogu krāsām, **pielāgotiem peles kursoriem** un skaņas efektiem (peles klikšķi, pārvietošanās skaņas, kauliņa mešanas skaņa).
-- **7 spēlējami tēli** ar animācijām (*Idle*, *Walk*, *Hurt* u.c.), tēla izvēle un priekšskatījums izvēlnē.
+- **7 spēlējami tēli** ar animācijām (*Idle*, *Walk*, *Hurt* u.c.), tēla izvēle un priekšskatījums izvēlnē. Tie paši tēli tiek izmantoti abās spēlēs.
 - **Spēlētāja vārda ievade** un vārda attēlošana virs tēla spēles laikā.
 - **Spēlētāju skaita izvēle (2–6)**: cilvēks + boti ar nejauši izvēlētiem vārdiem un brīviem tēliem.
 - **Spēles izvēles izvēlne** pēc tēla izvēles: *Circus* vai *Mahjong*, ar pāreju starp ainām ar izbalēšanas efektu.
 - **Iestatījumi**: ekrāna izšķirtspēja, pilnekrāna režīms, grafikas kvalitāte, mūzikas un skaņas efektu skaļums, fona dziesmu pārslēgšana, iestatījumu atiestatīšana uz noklusējuma vērtībām.
-- **Pauze** (abās spēlēs): spēli var apturēt jebkurā brīdī; pauzes logs satur pogas *Continue*, *Leaderboard*, *Settings* un *Main Menu*. Pauzes laikā botu gājieni un taimeri apstājas.
+- **Pauze** (abās spēlēs): spēli var apturēt jebkurā brīdī; pauzes logs satur pogas *Continue*, *Leaderboard*, *Settings* un *Main Menu*. Pauzes laikā botu gājieni, tēlu kustības un taimeri apstājas.
 - **Rezultātu saglabāšana** ar `PlayerPrefs` (JSON formātā).
 
 ### Circus
@@ -133,10 +138,11 @@ Savā gājienā uzklikšķini uz **kauliņa** (vai nospied pogu **THROW DICE**).
   - spēles sākumā kauliņi pa vienam nolaižas uz galda;
   - izvēlētais kauliņš plūstoši paceļas, kursoram uzvedot tas viegli pakustas;
   - nesakrītošiem kauliņiem: nodrebēšana, sarkans uzplaiksnījums un nolaišanās;
-  - sakrītošiem kauliņiem: pietuvināšanās, savienošanās, daļiņu efekts un pazušana.
+  - sakrītošiem kauliņiem: pietuvināšanās, savienošanās, daļiņu efekts un pazušana;
+  - bonusa un soda kauliņiem: pulsējošs mirdzums.
+- **Spēlētāju tēli uz celiņa** ar animācijām: soļošana, lēciens uz bonusa kauliņa, atkāpšanās uz soda kauliņa, aktīvā spēlētāja izcelšana, uzvarētāja svinības. Spēlētāja vārds vienmēr atrodas tieši virs tēla.
 - **Peles kursors** mainās atkarībā no tā, vai kauliņu var izvēlēties (brīvs) vai nē (bloķēts). Izvēle vienmēr attiecas uz augšējo kauliņu zem kursora.
-- **Bonusa un soda kauliņi** ar mirdzuma efektu: ātrina vai kavē spēles progresu (papildu gājiens, punktu atņemšana, gājiena izlaišana).
-- **Vairāki spēlētāji:** cilvēks + boti, aktīvā spēlētāja izcelšana sarakstā, ziņojumi par notikumiem spēles laikā.
+- **Vairāki spēlētāji:** cilvēks + boti, aktīvā spēlētāja izcelšana sarakstā, ziņojumi par notikumiem ekrāna augšdaļā.
 - **Padoma sistēma** ar 1 minūtes atpakaļskaitīšanas taimeri.
 - **Spēles beigu logs** ar uzvarētāju, punktu tabulu, pogām *Play Again* un *Main Menu*.
 - **Skaņas efekti:** kauliņu klikšķi, sakritība, bonusa un soda kauliņi, uzvara.
@@ -167,7 +173,7 @@ Punkti tiek piešķirti uzreiz pēc katra savienotā pāra:
 | Bonusa pāris (zelta) | +30 | papildu gājiens |
 | Soda pāris (zils) | −15 (ne zemāk par 0) | nākamā gājiena izlaišana |
 
-Uzvar spēlētājs ar visvairāk punktiem; vienādu punktu gadījumā uzvar tas, kurš savācis vairāk pāru.
+Uzvar spēlētājs ar visvairāk punktu; vienādu punktu gadījumā uzvar tas, kurš savācis vairāk pāru.
 
 ---
 
@@ -194,7 +200,7 @@ Assets/
 ├── Script/
 │   ├── Menu/          ChooseCharacterScript, GameSelectMenu u.c. (izvēlnes loģika)
 │   ├── Circus/        CircusGame, BoardPath u.c. (Circus spēles loģika)
-│   ├── Mahjong/       MahjongTile, MahjongBoard, MahjongGameManager   <pārbaudi mapes nosaukumu>
+│   ├── Mahjong/       MahjongTile, MahjongBoard, MahjongGameManager, MahjongTrack   <pārbaudi mapes nosaukumu>
 │   ├── GameSession.cs         spēlētāju dati abām spēlēm
 │   ├── LeaderboardData.cs     rezultātu glabāšana (atsevišķi katrai spēlei)
 │   ├── LeaderboardTabs.cs     rezultātu skats ar cilnēm un atiestatīšanu
@@ -202,7 +208,7 @@ Assets/
 │   ├── SceneChangerScript.cs  pārejas starp ainām
 │   ├── SoundEffectsScript.cs, MusicPlaylist.cs, UISound.cs   skaņas
 │   └── CursorScript.cs        peles kursori
-├── Prefabs/           kauliņu un efektu prefabi
+├── Prefabs/           spēlētāju tēlu, kauliņu un efektu prefabi
 ├── Sprites/           kauliņu attēli, fons
 ├── Resources/         spēlētāju vārdi (playernames) u.c.
 └── ...
@@ -216,6 +222,7 @@ Galvenās klases:
 | `MahjongBoard` | kauliņu izvietojums, brīvo kauliņu noteikšana, izvēle, sakritības un animācijas |
 | `MahjongTile` | viena kauliņa izskats, ēna, mirdzums un animācijas |
 | `MahjongGameManager` | gājienu secība, boti, punkti, padoma poga, spēles beigas |
+| `MahjongTrack` | spēlētāju tēli uz celiņa, to pārvietošanās un animācijas |
 | `LeaderboardData` | rezultātu saglabāšana un ielāde atsevišķi katrai spēlei |
 | `LeaderboardTabs` | cilnes CIRCUS / MAHJONG un rezultātu atiestatīšana |
 
@@ -259,6 +266,7 @@ Izstrādes gaitā izmantoti nelieli, jēgpilni commit ziņojumi (latviešu valod
 - „Pievienota galda spēles Mahjong loģika: gājienu secība, boti, bonusa un soda kauliņi, padoma poga”
 - „Mahjong ainas noformējums: kauliņu attēli, fons, animācijas un daļiņu efekts”
 - „Sasniegumu sadaļa: atsevišķi Cirks un Mahjong rezultāti, rezultātu atiestatīšana ar apstiprinājumu”
+- „Mahjong ainā pievienoti spēlētāju tēli ar animācijām uz celiņa un sakārtots ziņojumu noformējums”
 
 Spēles eksportētā versija (Windows build) ir pieejama repozitorija sadaļā **Releases**. <pievieno saiti uz izlaidumu, kad tas būs izveidots>
 
@@ -267,10 +275,6 @@ Spēles eksportētā versija (Windows build) ir pieejama repozitorija sadaļā *
 ## Izmantotie resursi
 
 Projektā izmantoti Unity Asset Store un citi bezmaksas resursi: *2D Casual UI*, *Casual & Relaxing Game Music*, *Customizable Skybox*, *Free UI Click Sound Effects Pack*, *Pixel Cursors*, *Game Buffs*, kā arī TextMesh Pro.
-
-Mahjong kauliņu attēli: <norādi nosaukumu, autoru un avotu, piemēram, OpenGameArt vai itch.io, un licenci>.
-Mahjong fona attēls: <avots / licence>.
-Papildu skaņas efekti: <norādi avotu un licenci, piemēram, freesound.org vai pixabay.com>.
 
 ---
 
@@ -294,7 +298,7 @@ Papildu skaņas efekti: <norādi avotu un licenci, piemēram, freesound.org vai 
 
 | Spēle (Mahjong aina) |
 |---|
-| <pievieno ekrānuzņēmumu> |
+| <img width="931" height="516" alt="image" src="https://github.com/user-attachments/assets/49136ad4-2f02-46fd-bcbd-bc5dc3a5bec4" /> |
 
 | Sasniegumi (Circus / Mahjong cilnes) |
 |---|
